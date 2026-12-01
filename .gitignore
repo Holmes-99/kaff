@@ -1,0 +1,20 @@
+node_modules/
+dist/
+*.local
+.env*
+
+# Raw recordings show people's faces and stay out of the repository.
+raw/
+*.mp4
+*.tar
+*.tar.part
+*.task
+
+# Blender backups
+*.blend1
+
+# Rebuilt by tools/build_character.py. Blender files can contain personal folder paths.
+*.blend
+
+# Local tool settings
+.claude/

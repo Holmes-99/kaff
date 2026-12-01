@@ -1,0 +1,68 @@
+"""Package the chosen recordings for the website.
+
+Usage: python tools/package_signs.py <motion_dir> <clip_manifest.json> <project_dir>
+
+Keeps only the tracked part of each clip plus a short lead-in and lead-out.
+Missing hand frames stay `null`. Nothing is mirrored or filled in.
+"""
+import json
+import pathlib
+import sys
+
+motion, manifest_path, project = map(pathlib.Path, sys.argv[1:4])
+PAD = 0.12  # seconds kept on each side
+MAX_DOUBLED = 0.05
+
+SIGNS = [  # id, label, clip, note shown to learners
+    ("hello", "HELLO", "hello_04", None),
+    ("thank-you", "THANK YOU", "thankyou_01", None),
+    ("please", "PLEASE", "please_02", None),
+    ("mom", "MOM", "mom_02", None),
+    ("dad", "DAD", "dad_01", None),
+    ("water", "WATER", "water_02", None),
+    ("drink", "DRINK", "drink_02", None),
+    ("where", "WHERE", "where_02", None),
+    ("home", "HOME", "home_01", "This signer uses their left hand."),
+    ("happy", "HAPPY", "happy_02",
+     "Recorded with one hand. HAPPY is often signed with both hands."),
+]
+
+sources = {m["file"].removesuffix(".mp4"): m["source"]
+           for m in json.loads(manifest_path.read_text(encoding="utf-8"))}
+out = project / "public" / "signs"
+out.mkdir(parents=True, exist_ok=True)
+index = []
+
+for sign_id, label, clip, note in SIGNS:
+    data = json.loads((motion / f"{clip}.json").read_text(encoding="utf-8"))
+    q, fps, frames = data["quality"], data["fps"], data["frames"]
+    hand, (a, b) = q["hand"], q["run"]
+    # Every sign here is one-handed. If the tracker often reports two hands, it is
+    # confusing the thumb side with the little-finger side, so the shape is wrong.
+    run = frames[a:b + 1]
+    doubled = sum(1 for f in run if f["left"] and f["right"]) / len(run)
+    if doubled > MAX_DOUBLED:
+        raise SystemExit(f"{clip}: two hands reported in {doubled:.0%} of frames. Use another clip.")
+    pad = round(PAD * fps)
+    start, end = max(0, a - pad), min(len(frames) - 1, b + pad)
+    kept = []
+    for f in frames[start:end + 1]:
+        kept.append({"t": round(f["t"] - frames[start]["t"], 4), "hand": f[hand],
+                     "pose": f["pose"], "head": f["head"], "face": f["face"]})
+    entry = {
+        "id": sign_id, "label": label, "hand": hand, "note": note,
+        "seconds": kept[-1]["t"], "fps": fps,
+        "tracked": [round(frames[a]["t"] - frames[start]["t"], 4),
+                    round(frames[b]["t"] - frames[start]["t"], 4)],
+        "foundPct": q["found_pct"], "reviewed": False,
+        "source": {"dataset": "PopSign v1.0", "by": "Georgia Tech", "licence": "CC BY 4.0",
+                   "file": sources[clip], "clipStart": frames[start]["t"],
+                   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."},
+    }
+    (out / f"{sign_id}.json").write_text(json.dumps(
+        {**entry, "faceShapes": data["faceShapes"], "frames": kept},
+        separators=(",", ":")), encoding="utf-8")
+    index.append(entry)
+    print(f"{label:10} {hand:5} {entry['seconds']:.2f}s  {len(kept)} frames  {entry['source']['file']}")
+
+(out / "index.json").write_text(json.dumps(index, indent=1), encoding="utf-8")

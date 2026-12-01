@@ -1,0 +1,54 @@
+export type Side = "left" | "right";
+export type Vec2 = [number, number];
+export type Vec3 = [number, number, number];
+
+export interface TrackedHand {
+  /** Where each of the 21 joints appears in the video, in face heights. */
+  at: Vec2[];
+  /** Hand shape in metres, relative to the wrist. */
+  shape: Vec3[];
+}
+
+export interface PosePoint {
+  at: Vec2;
+  world: Vec3;
+  seen: number;
+}
+
+export type PoseName =
+  | "shoulderL" | "shoulderR" | "elbowL" | "elbowR" | "wristL" | "wristR";
+
+export interface SignFrame {
+  t: number;
+  hand: TrackedHand | null;
+  pose: Record<PoseName, PosePoint> | null;
+  /** Unit right, up and forward vectors of the head. */
+  head: [Vec3, Vec3, Vec3] | null;
+  face: number[] | null;
+}
+
+export interface SignInfo {
+  id: string;
+  label: string;
+  hand: Side;
+  note: string | null;
+  seconds: number;
+  fps: number;
+  /** First and last moment the hand was tracked. Only this part plays. */
+  tracked: [number, number];
+  foundPct: number;
+  reviewed: boolean;
+  source: {
+    dataset: string;
+    by: string;
+    licence: string;
+    file: string;
+    clipStart: number;
+    changes: string;
+  };
+}
+
+export interface SignData extends SignInfo {
+  faceShapes: string[];
+  frames: SignFrame[];
+}

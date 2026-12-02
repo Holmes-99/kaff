@@ -30,6 +30,7 @@ export interface SignFrame {
 export interface SignInfo {
   id: string;
   label: string;
+  group: string;
   hand: Side;
   note: string | null;
   seconds: number;

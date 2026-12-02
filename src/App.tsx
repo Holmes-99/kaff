@@ -3,7 +3,7 @@ import { BEATS, beatAt, Drums, fastestTempo, PATTERN, ROUNDS, type BeatState } f
 import { SignStage, type ViewName } from "./player/SignStage";
 import type { SignData, SignInfo } from "./player/types";
 import {
-  characterUrl, findSigns, loadIndex, loadSign, readSessions, saveSessions, type Sessions,
+  byGroup, characterUrl, findSigns, loadIndex, loadSign, readSessions, saveSessions, type Sessions,
 } from "./signs";
 import { Timeline } from "./Timeline";
 
@@ -340,17 +340,22 @@ export function App() {
               <input type="search" value={query} placeholder="Type a word" autoComplete="off"
                 enterKeyHint="search" maxLength={40} onChange={(e) => setQuery(e.target.value)} />
             </label>
-            <ul className="signs">
-              {found.map((s) => (
-                <li key={s.id}>
-                  <button type="button" aria-current={s.id === signId ? "true" : undefined}
-                    onClick={() => chooseSign(s.id)}>
-                    <span>{s.label}</span>
-                    <Stitches count={sessions[s.id] ?? 0} />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            {byGroup(found).map(([group, signs]) => (
+              <div key={group} className="group">
+                <h3 id={`group-${group}`}>{group}</h3>
+                <ul className="signs" aria-labelledby={`group-${group}`}>
+                  {signs.map((s) => (
+                    <li key={s.id}>
+                      <button type="button" aria-current={s.id === signId ? "true" : undefined}
+                        onClick={() => chooseSign(s.id)}>
+                        <span>{s.label}</span>
+                        <Stitches count={sessions[s.id] ?? 0} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
             <p className="missing" role="status">
               {index.length > 0 && found.length === 0
                 ? `There's no recording for “${query.trim()}” yet. Ghurza only shows signs it has a real recording for.`

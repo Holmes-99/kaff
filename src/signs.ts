@@ -27,13 +27,23 @@ const OTHER_WORDS: Record<string, string[]> = {
   "thank-you": ["thanks"],
   mom: ["mother", "mum"],
   dad: ["father"],
+  bye: ["goodbye"],
 };
+const GROUP_WORDS: Record<string, string[]> = { Colours: ["colour", "colours", "color", "colors"] };
 
 export function findSigns(list: SignInfo[], query: string): SignInfo[] {
   const q = query.trim().toLowerCase();
   if (!q) return list;
   return list.filter((s) =>
-    [s.label.toLowerCase(), ...(OTHER_WORDS[s.id] ?? [])].some((word) => word.startsWith(q)));
+    [s.label.toLowerCase(), ...(OTHER_WORDS[s.id] ?? []), ...(GROUP_WORDS[s.group] ?? [])]
+      .some((word) => word.startsWith(q)));
+}
+
+/** Signs grouped in the order the groups first appear. */
+export function byGroup(list: SignInfo[]): [string, SignInfo[]][] {
+  const groups = new Map<string, SignInfo[]>();
+  for (const s of list) groups.set(s.group, [...(groups.get(s.group) ?? []), s]);
+  return [...groups];
 }
 
 // Progress stays in this browser. It counts practice sessions and never claims a

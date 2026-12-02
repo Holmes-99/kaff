@@ -9,10 +9,11 @@
   --fuchsia-light: #ff6fae;
   --cotton: #f4f2fb;
   --cotton-dim: #c6c9ea;
+  --right: #2f9a6c;
+  --wrong: #b8324a;
 
   --display: "Lemonada Variable", "Readex Pro Variable", sans-serif;
   --text: "Readex Pro Variable", "Segoe UI", sans-serif;
-  --radius: 12px;
 
   /* Clay: a soft light edge on top, a shaded edge below and a drop shadow, so
      surfaces look pressed out of the same material. Pressed controls sink. */
@@ -28,7 +29,6 @@
 
   color-scheme: dark;
   accent-color: var(--fuchsia-light);
-  caret-color: var(--fuchsia-light);
   scrollbar-color: var(--indigo-line) transparent;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -44,13 +44,14 @@ body {
   font: 400 1rem/1.55 var(--text);
 }
 
-h1, h2, p, ul { margin: 0; padding: 0; }
+h1, h2, p, ol, ul { margin: 0; padding: 0; }
+h1 { font: 700 clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem)/1.4 var(--display); text-wrap: balance; }
 h2 { font-size: 1.0625rem; font-weight: 600; line-height: 1.3; }
 a { color: inherit; text-underline-offset: 0.18em; }
 svg { inline-size: 1.25rem; block-size: 1.25rem; flex: none; }
-.flip, [dir="rtl"] .next svg { transform: scaleX(-1); }
+.quiet { color: var(--cotton-dim); }
 
-button, input { font: inherit; color: inherit; }
+button { font: inherit; color: inherit; }
 button {
   border: 0;
   cursor: pointer;
@@ -60,44 +61,115 @@ button {
   transition: background-color 140ms ease, box-shadow 120ms var(--ease-out), transform 120ms var(--ease-out);
 }
 button:active:not(:disabled) { transform: scale(0.97); }
-.play:active:not(:disabled), .turn button:active, [aria-pressed="true"]:active { box-shadow: var(--clay-pressed); }
-button:disabled { cursor: default; opacity: 0.55; }
+.primary:active:not(:disabled), [aria-pressed="true"]:active { box-shadow: var(--clay-pressed); }
+button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.player-top :focus-visible, .stage :focus-visible { outline-color: var(--turquoise-deep); }
+.player :focus-visible { outline-color: var(--turquoise-deep); }
+h1:focus, h2:focus { outline: none; }
 
-.sr-only {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* ---------------------------------------------------------------- layout */
+/* ---------------------------------------------------------------- page */
 
 .app {
   min-block-size: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
 }
+.app[data-page="lesson"] { grid-template-rows: 1fr; }
+main, .page-message {
+  inline-size: 100%;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: 1rem 1.25rem 2rem;
+}
+.page-message { align-self: start; }
 
 .bar {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   padding: calc(0.6rem + env(safe-area-inset-top, 0px)) 1.25rem 0.6rem;
 }
-.brand { font: 600 1.125rem/1.6 var(--display); }
+.brand { font: 600 1.125rem/1.6 var(--display); text-decoration: none; }
 .brand span { margin-inline-start: 0.35rem; color: var(--fuchsia-light); }
-.bar-note { color: var(--cotton-dim); font-size: 0.875rem; }
+.bar nav { display: flex; gap: 0.25rem; }
+.bar nav a {
+  min-block-size: 2.75rem;
+  display: grid;
+  align-content: center;
+  padding-inline: 1rem;
+  border-radius: 999px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.bar nav a[aria-current="page"] { background: var(--cotton); color: var(--indigo); box-shadow: var(--clay-cotton); }
 
-.work { display: grid; grid-template-columns: minmax(0, 1fr); padding-inline: 0.75rem; }
+.foot {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: 1rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  color: var(--cotton-dim);
+  font-size: 0.875rem;
+}
+
+/* ---------------------------------------------------------------- path */
+
+.path { display: grid; gap: 2rem; }
+.path-intro { display: grid; gap: 0.25rem; }
+.unit { display: grid; gap: 0.75rem; }
+.unit h2 { font: 600 1.25rem/1.4 var(--display); }
+.unit h2 span { display: block; color: var(--fuchsia-light); font: 600 0.8125rem/1.4 var(--text); letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* Lessons are stones on a stitched thread: the dashed line joins them. */
+.stones { list-style: none; display: grid; gap: 0.75rem; position: relative; }
+.stones::before {
+  content: "";
+  position: absolute;
+  inset-block: 1.5rem;
+  inset-inline-start: 1.875rem;
+  border-inline-start: 3px dashed var(--indigo-line);
+}
+.stone {
+  position: relative;
+  inline-size: 100%;
+  min-block-size: 4.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.5rem 1.25rem 0.5rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--clay-radius);
+  background: var(--indigo-raised);
+  box-shadow: var(--clay-indigo);
+  text-align: start;
+}
+.mark {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  margin-inline-start: 0.25rem;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--indigo);
+  box-shadow: var(--clay-well);
+  font-weight: 700;
+}
+.stone-text { display: grid; min-inline-size: 0; }
+.stone-text strong { font-size: 1.0625rem; font-weight: 600; }
+.stone-text small { color: var(--cotton-dim); font-size: 0.875rem; overflow-wrap: anywhere; }
+
+[data-state="done"] .mark { background: var(--turquoise); color: var(--turquoise-deep); box-shadow: var(--clay-deep); }
+[data-state="current"] .stone { background: var(--fuchsia); color: #fff; box-shadow: var(--clay-fuchsia); }
+[data-state="current"] .mark { background: #fff; color: var(--fuchsia-deep); box-shadow: var(--clay-cotton); }
+[data-state="current"] .stone-text small { color: #ffe3ef; }
+[data-state="locked"] .stone { background: transparent; box-shadow: none; border-color: var(--indigo-line); }
+[data-state="locked"] .stone-text strong { color: var(--cotton-dim); }
+
+/* ---------------------------------------------------------------- player */
 
 .player {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
   border: 1px solid transparent; /* shows as an outline in forced colours */
   border-radius: var(--clay-radius);
@@ -105,20 +177,7 @@ button:disabled { cursor: default; opacity: 0.55; }
   color: var(--turquoise-deep);
   box-shadow: var(--clay-turquoise);
 }
-.player-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  padding: 0.75rem 1.25rem 0;
-}
-.sign-name {
-  font: 700 clamp(1.625rem, 1.2rem + 1.8vw, 2.75rem)/1.4 var(--display);
-  overflow-wrap: anywhere;
-}
-
-.stage { position: relative; block-size: clamp(17rem, 46svh, 30rem); overflow: hidden; }
+.stage { position: relative; block-size: clamp(16rem, 44svh, 28rem); overflow: hidden; }
 .stage canvas {
   position: absolute;
   inset: 0;
@@ -139,38 +198,110 @@ button:disabled { cursor: default; opacity: 0.55; }
   text-align: center;
   font-weight: 500;
 }
-.turn { position: absolute; inset-block-end: 0.5rem; inset-inline-end: 1rem; display: flex; gap: 0.5rem; }
-.turn button {
+.lesson > .stage-message { position: static; min-block-size: 12rem; border-radius: var(--clay-radius); background: var(--indigo-raised); }
+
+.player-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0.5rem;
+}
+.segmented { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.segmented button, .slow {
+  min-block-size: 2.75rem;
+  padding-inline: 0.9rem;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.player [aria-pressed="true"] { background: var(--turquoise-deep); color: #fff; box-shadow: var(--clay-deep); }
+.player button:disabled { opacity: 0.6; }
+
+/* ---------------------------------------------------------------- lesson */
+
+.lesson {
+  min-block-size: 100dvh;
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr auto;
+  align-content: start;
+  gap: 1rem;
+  padding-block: calc(0.75rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+.lesson .stage { block-size: clamp(14rem, 38svh, 26rem); }
+.lesson .answer:not([data-state]) { padding: 0.5rem 0; }
+.lesson-top { display: flex; align-items: center; gap: 0.75rem; }
+.close {
   inline-size: 2.75rem;
   block-size: 2.75rem;
   display: grid;
   place-items: center;
+  flex: none;
   border-radius: 50%;
-  background: var(--turquoise-deep);
-  color: #fff;
-  box-shadow: var(--clay-deep);
-}
-.depth-note {
-  grid-column: 1 / -1;
+  background: transparent;
   color: var(--cotton-dim);
-  font-size: 0.8125rem;
-  line-height: 1.45;
 }
+.progress {
+  flex: 1;
+  block-size: 1rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--indigo-raised);
+  box-shadow: var(--clay-well);
+}
+.progress span {
+  display: block;
+  block-size: 100%;
+  min-inline-size: 1rem;
+  border-radius: 999px;
+  background: var(--fuchsia-light);
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.35);
+  transition: inline-size 300ms var(--ease-out);
+}
+.step-title { font-size: clamp(1.375rem, 1.1rem + 1.2vw, 2rem); }
+.step-note { color: var(--cotton-dim); max-inline-size: 48ch; text-wrap: pretty; }
+.lesson .step-note:empty { display: none; }
 
-.deck {
+.choices { display: grid; gap: 0.75rem; }
+.choices button {
+  min-block-size: 3.5rem;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid transparent;
+  border-radius: 20px;
+  background: var(--indigo-raised);
+  box-shadow: var(--clay-indigo);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-align: start;
+}
+.choices button:disabled:not([data-state]) { opacity: 0.6; }
+/* A mark as well as a colour, so the result doesn't rely on colour alone. */
+.choices [data-state="right"] { background: var(--right); color: #fff; box-shadow: var(--clay-deep); }
+.choices [data-state="right"]::after { content: " ✓"; }
+.choices [data-state="wrong"] { background: var(--wrong); color: #fff; box-shadow: var(--clay-pressed); }
+.choices [data-state="wrong"]::after { content: " ✗"; }
+
+/* The answer bar stays in view, so Continue never hides below the fold. */
+.answer {
+  position: sticky;
+  inset-block-end: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  align-self: end;
+  background: var(--indigo);
   display: grid;
   gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  background: var(--indigo-raised);
-  color: var(--cotton);
+  padding: 1rem;
+  border-radius: var(--clay-radius);
 }
-.play {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
+.answer p { font-weight: 600; font-size: 1.0625rem; }
+.answer p:empty { display: none; }
+.answer[data-state="right"] { background: #1f5e4b; box-shadow: var(--clay-indigo); }
+.answer[data-state="wrong"] { background: #6a2034; box-shadow: var(--clay-indigo); }
+
+.primary {
+  inline-size: 100%;
   min-block-size: 3.5rem;
-  min-inline-size: 12rem;
   padding-inline: 1.5rem;
   border-radius: 999px;
   background: var(--fuchsia);
@@ -179,261 +310,66 @@ button:disabled { cursor: default; opacity: 0.55; }
   font-size: 1.0625rem;
   font-weight: 600;
 }
+.primary:disabled { opacity: 0.55; }
 
-.side { display: grid; align-content: start; gap: 1.25rem; padding: 1.25rem 0 calc(2rem + env(safe-area-inset-bottom, 0px)); }
-.lesson, .picker {
-  padding: 1.25rem;
+.lesson-done {
+  min-block-size: 100dvh;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+.lesson-done h1 { font-size: clamp(2rem, 1.5rem + 2.5vw, 3rem); color: var(--fuchsia-light); }
+.lesson-done .primary { max-inline-size: 22rem; margin-block-start: 1rem; }
+
+/* ---------------------------------------------------------------- practice */
+
+.practice { display: grid; gap: 1.25rem; }
+.practice-sign { display: grid; gap: 0.75rem; }
+.sign-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.75rem; }
+.sign-grid button {
+  inline-size: 100%;
+  min-block-size: 3.25rem;
+  padding: 0.5rem 1rem;
   border: 1px solid transparent;
-  border-radius: var(--clay-radius);
+  border-radius: 20px;
   background: var(--indigo-raised);
   box-shadow: var(--clay-indigo);
-}
-.about { padding-inline: 0.5rem; }
-
-/* ---------------------------------------------------------------- timeline */
-
-.timeline, .thread { min-inline-size: 0; }
-.thread {
-  position: relative;
-  block-size: 2.75rem;
-  padding-inline: 0.875rem;
-  border-radius: 999px;
-  background: var(--indigo);
-  box-shadow: var(--clay-well);
-}
-.thread:focus-within:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
-.stitches { block-size: 100%; display: flex; align-items: center; justify-content: space-between; gap: 2px; }
-.stitches i {
-  flex: 0 1 0.375rem;
-  block-size: 1.375rem;
-  border-radius: 999px;
-  background: #8188c6;
-  transform: rotate(18deg);
-}
-/* Taller as well as pink, so colour isn't the only cue. */
-.stitches i[data-done="true"] { background: var(--fuchsia-light); transform: rotate(18deg) scaleY(1.4); }
-.stitches i[data-lost="true"] { background: none; border: 1.5px solid var(--cotton); }
-.thread input {
-  position: absolute;
-  z-index: 1;
-  inset: 0 0.875rem;
-  inline-size: calc(100% - 1.75rem);
-  block-size: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: ew-resize;
-  touch-action: pan-y;
-}
-.timeline-note {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  color: var(--cotton-dim);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-.clock { flex: none; font-variant-numeric: tabular-nums; }
-
-/* ---------------------------------------------------------------- beat */
-
-.beat-line {
-  block-size: 4rem;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  place-items: center;
-  padding-inline: 0.5rem;
-  border-radius: 999px;
-  background: var(--indigo);
-  box-shadow: var(--clay-well);
-}
-.beat-line i { border-radius: 999px; background: #8188c6; transform: rotate(18deg); }
-.beat-line i[data-stroke="dum"] { inline-size: 0.875rem; block-size: 3rem; }
-.beat-line i[data-stroke="tek"] { inline-size: 0.5rem; block-size: 1.625rem; }
-.beat-line i[data-stroke="rest"] { inline-size: 0.375rem; block-size: 0.375rem; }
-/* The highlight changes instantly so it stays on the beat. */
-.beat-line i[data-now="true"] { background: #fff; transform: rotate(18deg) scale(1.15); }
-
-.cue {
-  position: absolute;
-  inset-block-start: 0.5rem;
-  inset-inline-start: 1.25rem;
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  column-gap: 0.75rem;
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  background: var(--turquoise-deep);
-  color: #fff;
-  box-shadow: var(--clay-deep);
-}
-.cue[data-phase="turn"] { background: var(--fuchsia-deep); }
-.cue strong { font-size: 1.125rem; font-weight: 600; }
-.cue span { font: 700 1.5rem/1.2 var(--display); font-variant-numeric: tabular-nums; }
-.cue small { grid-column: 1 / -1; font-size: 0.8125rem; }
-
-/* ---------------------------------------------------------------- controls */
-
-.segmented, .steps { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.segmented button {
-  min-block-size: 2.75rem;
-  padding-inline: 0.9rem;
-  border-radius: 999px;
-  background: transparent;
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-.segmented button[aria-pressed="true"] { background: var(--cotton); color: var(--indigo); box-shadow: var(--clay-cotton); }
-.on-stage { margin-inline: -0.5rem; }
-.on-stage button[aria-pressed="true"] { background: var(--turquoise-deep); color: #fff; box-shadow: var(--clay-deep); }
-
-.lesson { display: grid; gap: 1rem; justify-items: start; }
-.steps { inline-size: 100%; gap: 0; border-block-end: 2px dashed var(--indigo-line); }
-.steps button {
-  flex: 1 1 auto;
-  min-block-size: 3rem;
-  margin-block-end: -2px;
-  padding: 0.25rem 0.4rem;
-  border-block-end: 4px solid transparent;
-  background: none;
-  color: var(--cotton-dim);
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-.steps button[data-passed="true"] { border-block-end: 2px dashed var(--fuchsia-light); }
-.steps button[aria-pressed="true"] { border-block-end-color: var(--fuchsia-light); color: #fff; font-weight: 600; }
-.hint { max-inline-size: 48ch; min-block-size: 3.1em; text-wrap: pretty; }
-
-.check { display: flex; align-items: start; gap: 0.75rem; min-block-size: 2.75rem; padding-block: 0.4rem; cursor: pointer; }
-.check input { inline-size: 1.375rem; block-size: 1.375rem; margin: 0; flex: none; }
-.beat-settings { inline-size: 100%; display: grid; gap: 0.25rem; }
-.beat-settings output { font-weight: 600; font-variant-numeric: tabular-nums; }
-.beat-settings input[type="range"] {
-  inline-size: 100%;
-  block-size: 2.75rem;
-  margin: 0;
-  background: none;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-}
-.beat-settings input[type="range"]::-webkit-slider-runnable-track {
-  block-size: 0.75rem;
-  border: 1px solid #7a82c8;
-  border-radius: 999px;
-  background: var(--indigo);
-  box-shadow: var(--clay-well);
-}
-.beat-settings input[type="range"]::-moz-range-track {
-  block-size: 0.75rem;
-  border: 1px solid #7a82c8;
-  border-radius: 999px;
-  background: var(--indigo);
-  box-shadow: var(--clay-well);
-}
-.beat-settings input[type="range"]::-webkit-slider-thumb {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  margin-block-start: calc(-0.5rem - 1px);
-  border: 0;
-  border-radius: 50%;
-  background: var(--fuchsia);
-  box-shadow: var(--clay-fuchsia);
-  -webkit-appearance: none;
-}
-.beat-settings input[type="range"]::-moz-range-thumb {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border: 0;
-  border-radius: 50%;
-  background: var(--fuchsia);
-  box-shadow: var(--clay-fuchsia);
-}
-.beat-settings input[type="range"]:active::-webkit-slider-thumb { box-shadow: var(--clay-pressed); }
-.beat-settings input[type="range"]:active::-moz-range-thumb { box-shadow: var(--clay-pressed); }
-.finished { color: #fff; font-weight: 500; }
-.finished:empty, .missing:empty { display: none; }
-.next {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-block-size: 2.75rem;
-  padding: 0;
-  background: none;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
 }
-
-.picker { display: grid; gap: 0.75rem; }
-.search input {
-  inline-size: 100%;
-  min-block-size: 3rem;
-  padding-inline: 1rem;
-  border: 1px solid #7a82c8;
-  border-radius: 999px;
-  background: var(--indigo);
-  box-shadow: var(--clay-well);
-}
-.search input::placeholder { color: var(--cotton-dim); opacity: 1; }
-.group { display: grid; gap: 0.25rem; }
-.group + .group { margin-block-start: 0.5rem; }
-.group h3 { margin: 0; color: var(--cotton-dim); font-size: 0.875rem; font-weight: 500; }
-.signs { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
-.signs button {
-  inline-size: 100%;
-  min-block-size: 2.75rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 0.5rem;
-  padding: 0.25rem 0.6rem;
-  border-radius: 14px;
-  background: none;
-  text-align: start;
-  font-weight: 500;
-}
-.signs button[aria-current="true"] { background: var(--cotton); color: var(--indigo); box-shadow: var(--clay-cotton); font-weight: 600; }
-.sewn { display: inline-flex; gap: 3px; }
-.sewn i { inline-size: 4px; block-size: 14px; border-radius: 4px; background: var(--fuchsia-light); transform: rotate(18deg); }
-.signs [aria-current="true"] .sewn i { background: var(--fuchsia); }
-.missing { overflow-wrap: anywhere; }
+.sign-grid [aria-current="true"] { background: var(--cotton); color: var(--indigo); box-shadow: var(--clay-cotton); }
 
 .about { display: grid; gap: 0.75rem; color: var(--cotton-dim); font-size: 0.9375rem; }
-.about h2, .about strong { color: var(--cotton); }
+.about strong { color: var(--cotton); }
 .about p { max-inline-size: 60ch; }
 .about summary { min-block-size: 2.75rem; display: list-item; align-content: center; cursor: pointer; }
-.about code { font-size: 0.8125rem; overflow-wrap: anywhere; }
 
 @media (hover: hover) and (pointer: fine) {
-  .play:hover:not(:disabled) { background: var(--fuchsia-deep); }
-  .side .segmented button:hover:not([aria-pressed="true"]),
-  .signs button:hover:not([aria-current="true"]) { background: #343c85; }
-  .on-stage button:hover:not([aria-pressed="true"]) { background: #57b9aa; }
-  .steps button:hover { color: #fff; }
+  .primary:hover:not(:disabled), [data-state="current"] .stone:hover { background: var(--fuchsia-deep); }
+  .bar nav a:hover:not([aria-current]),
+  [data-state="done"] .stone:hover,
+  .choices button:hover:not(:disabled),
+  .sign-grid button:hover:not([aria-current="true"]) { background: #343c85; }
+  .player button:hover:not([aria-pressed="true"]):not(:disabled) { background: #57b9aa; }
+  .close:hover { color: #fff; }
 }
 
-/* ---------------------------------------------------------------- wide screens */
-
 @media (min-width: 60rem) {
-  .work { grid-template-columns: minmax(0, 1fr) 25rem; }
-  .work { gap: 1.25rem; padding-inline: 1.25rem; }
-  .player { position: sticky; inset-block-start: 0.75rem; block-size: calc(100dvh - 4.75rem); min-block-size: 34rem; }
-  .stage { block-size: auto; min-block-size: 0; }
-  .player-top, .deck { padding-inline: 2rem; }
-  .deck { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem 2rem; }
-  .side { padding: 0 0 2rem; }
+  .practice { max-inline-size: 60rem; }
+  .practice:has(.practice-sign) { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
+  .practice:has(.practice-sign) h1 { grid-column: 1 / -1; }
+  .practice:has(.practice-sign) .sign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lesson { max-inline-size: 44rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage canvas, button { transition-property: background-color, opacity; }
+  .stage canvas, button, .progress span { transition-property: background-color, opacity; }
   button:active:not(:disabled) { transform: none; }
-  .beat-line i[data-now="true"] { transform: rotate(18deg); }
 }
 
 @media (forced-colors: active) {
-  .stitches i, .beat-line i, .sewn i { forced-color-adjust: none; }
-  .beat-settings input[type="range"] { appearance: auto; -webkit-appearance: auto; }
-  [aria-pressed="true"], [aria-current="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .progress span { forced-color-adjust: none; background: Highlight; }
+  [aria-pressed="true"], [aria-current="true"], [aria-current="step"], [aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .stones::before { border-color: CanvasText; }
 }

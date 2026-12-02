@@ -48,7 +48,8 @@ edge below and a soft drop shadow (`--clay-*` in `src/styles.css`). The player
 and the side cards use a 28px radius; buttons are pills or circles.
 
 - Use the shadow that matches the surface colour. Don't invent new ones.
-- Pressed controls sink (`--clay-pressed`). The search field is a sunken well.
+- Pressed controls sink (`--clay-pressed`). Inputs and tracks (search, timeline,
+  beat line, tempo slider) are sunken grooves; the slider knob is fuchsia clay.
 - Only the player, the two side cards and active controls get clay. Plain text
   and unselected options stay flat, so the raised things are the ones that matter.
 - Clay is shape only. The colours stay the weaving palette above, and contrast

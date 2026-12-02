@@ -458,5 +458,672 @@
    "clipStart": 0.2011,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
+ },
+ {
+  "id": "grandma",
+  "label": "GRANDMA",
+  "group": "Family",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.4667,
+  "fps": 30.114,
+  "tracked": [
+   0.1334,
+   1.3334
+  ],
+  "foundPct": 97,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "grandma/gtsignstudy4a.8032-grandma-2023_01_27_12_01_32.542-0.mp4",
+   "clipStart": 0.4583,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "grandpa",
+  "label": "GRANDPA",
+  "group": "Family",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.7688,
+  "fps": 29.92,
+  "tracked": [
+   0.1337,
+   0.6351
+  ],
+  "foundPct": 94,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "grandpa/gtsignstudy4a.8032-grandpa-2023_01_29_18_07_43.013-0.mp4",
+   "clipStart": 0.5013,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "aunt",
+  "label": "AUNT",
+  "group": "Family",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.525,
+  "fps": 30.161,
+  "tracked": [
+   0.0917,
+   1.3917
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "aunt/gtsignstudy4a.8039-aunt-2023_01_25_14_18_52.693-0.mp4",
+   "clipStart": 0.0,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "uncle",
+  "label": "UNCLE",
+  "group": "Family",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.8355,
+  "fps": 29.92,
+  "tracked": [
+   0.1336,
+   0.7018
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "uncle/gtsignstudy4a.8032-uncle-2023_01_29_18_08_00.631-0.mp4",
+   "clipStart": 0.5348,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "boy",
+  "label": "BOY",
+  "group": "Family",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.8333,
+  "fps": 30.116,
+  "tracked": [
+   0.1333,
+   0.7
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "boy/gtsignstudy4a.8032-boy-2023_01_29_17_18_17.354-0.mp4",
+   "clipStart": 0.5917,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "girl",
+  "label": "GIRL",
+  "group": "Family",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 0.7731,
+  "fps": 29.75,
+  "tracked": [
+   0.1345,
+   0.6387
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "girl/gtsignstudy4a.8036-girl-2023_01_25_20_08_37.121-0.mp4",
+   "clipStart": 0.3361,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "my",
+  "label": "MY",
+  "group": "Family",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.3583,
+  "fps": 30.509,
+  "tracked": [
+   0.1333,
+   1.2333
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "minemy/gtsignstudy4a.8039-minemy-2023_01_22_13_35_09.960-0.mp4",
+   "clipStart": 0.4667,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "we",
+  "label": "WE",
+  "group": "Family",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 2.039,
+  "fps": 29.917,
+  "tracked": [
+   0.0334,
+   2.039
+  ],
+  "foundPct": 89,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "weus/gtsignstudy4a.8036-weus-2023_01_25_22_38_30.028-0.mp4",
+   "clipStart": 0.0,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "he-she",
+  "label": "HE / SHE",
+  "group": "Family",
+  "hand": "right",
+  "note": "Point to the person. If they aren't here, point to a spot beside you.",
+  "seconds": 0.972,
+  "fps": 29.833,
+  "tracked": [
+   0.134,
+   0.8379
+  ],
+  "foundPct": 95,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "hesheit/gtsignstudy4a.8033-hesheit-2023_01_29_17_09_31.115-0.mp4",
+   "clipStart": 0.2682,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "food",
+  "label": "FOOD",
+  "group": "Food",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 0.9386,
+  "fps": 29.834,
+  "tracked": [
+   0.1341,
+   0.8045
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "food/gtsignstudy4a.8035-food-2023_01_26_20_40_16.357-0.mp4",
+   "clipStart": 0.8715,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "milk",
+  "label": "MILK",
+  "group": "Food",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 0.9693,
+  "fps": 29.919,
+  "tracked": [
+   0.1337,
+   0.8356
+  ],
+  "foundPct": 95,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "milk/gtsignstudy4a.8032-milk-2023_01_29_12_28_50.343-0.mp4",
+   "clipStart": 0.2005,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "hungry",
+  "label": "HUNGRY",
+  "group": "Food",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.1733,
+  "fps": 29.83,
+  "tracked": [
+   0.134,
+   1.0392
+  ],
+  "foundPct": 93,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "hungry/gtsignstudy4a.8039-hungry-2023_01_25_13_49_15.226-0.mp4",
+   "clipStart": 0.3688,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "thirsty",
+  "label": "THIRSTY",
+  "group": "Food",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.8716,
+  "fps": 29.83,
+  "tracked": [
+   0.1341,
+   0.7375
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "thirsty/gtsignstudy4a.8031-thirsty-2023_01_25_18_17_21.920-0.mp4",
+   "clipStart": 0.5364,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "cat",
+  "label": "CAT",
+  "group": "Feelings",
+  "hand": "right",
+  "note": "Often signed with both hands, one on each cheek.",
+  "seconds": 0.9584,
+  "fps": 29.873,
+  "tracked": [
+   0.1334,
+   0.825
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "cat/gtsignstudy4a.8039-cat-2023_01_25_22_04_25.277-0.mp4",
+   "clipStart": 0.5083,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "dog",
+  "label": "DOG",
+  "group": "Feelings",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 0.7,
+  "fps": 30.0,
+  "tracked": [
+   0.1333,
+   0.5667
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "dog/gtsignstudy4a.8037-dog-2023_01_28_19_24_04.565-0.mp4",
+   "clipStart": 0.0,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "mad",
+  "label": "MAD",
+  "group": "Feelings",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 0.9667,
+  "fps": 29.999,
+  "tracked": [
+   0.1334,
+   0.8334
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "mad/gtsignstudy4a.8037-mad-2023_01_29_14_03_56.686-0.mp4",
+   "clipStart": 0.0333,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "bad",
+  "label": "BAD",
+  "group": "Feelings",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 1.3666,
+  "fps": 29.999,
+  "tracked": [
+   0.1333,
+   1.2333
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "bad/gtsignstudy4a.8037-bad-2023_01_29_13_46_56.549-0.mp4",
+   "clipStart": 0.1667,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "yucky",
+  "label": "YUCKY",
+  "group": "Feelings",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 1.2034,
+  "fps": 29.916,
+  "tracked": [
+   0.1337,
+   1.0696
+  ],
+  "foundPct": 90,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "yucky/gtsignstudy4a.8036-yucky-2023_01_27_23_04_57.035-0.mp4",
+   "clipStart": 0.2674,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "like",
+  "label": "LIKE",
+  "group": "Feelings",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.7767,
+  "fps": 29.831,
+  "tracked": [
+   0.0,
+   1.7767
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "like/gtsignstudy4a.8038-like-2023_01_25_17_00_14.257-0.mp4",
+   "clipStart": 0.0,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "not",
+  "label": "NOT",
+  "group": "Feelings",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.5681,
+  "fps": 29.92,
+  "tracked": [
+   0.1336,
+   0.4345
+  ],
+  "foundPct": 80,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "not/gtsignstudy4a.8031-not-2023_01_25_18_49_24.308-0.mp4",
+   "clipStart": 0.5348,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "cute",
+  "label": "CUTE",
+  "group": "Feelings",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.0085,
+  "fps": 29.749,
+  "tracked": [
+   0.1345,
+   0.874
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "cute/gtsignstudy4a.8033-cute-2023_01_29_12_42_41.609-0.mp4",
+   "clipStart": 0.3697,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "see",
+  "label": "SEE",
+  "group": "World",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 0.9385,
+  "fps": 29.833,
+  "tracked": [
+   0.134,
+   0.8044
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "see/gtsignstudy4a.8035-see-2023_01_26_16_56_39.218-0.mp4",
+   "clipStart": 0.6034,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "outside",
+  "label": "OUTSIDE",
+  "group": "World",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.9,
+  "fps": 30.0,
+  "tracked": [
+   0.1334,
+   1.8334
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "outside/gtsignstudy4a.8039-outside-2023_01_22_13_59_33.555-0.mp4",
+   "clipStart": 0.1333,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "that",
+  "label": "THAT",
+  "group": "World",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.9386,
+  "fps": 29.833,
+  "tracked": [
+   0.1341,
+   0.8045
+  ],
+  "foundPct": 95,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "that/gtsignstudy4a.8033-that-2023_01_29_11_44_55.916-0.mp4",
+   "clipStart": 0.3687,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "there",
+  "label": "THERE",
+  "group": "World",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.704,
+  "fps": 29.829,
+  "tracked": [
+   0.1341,
+   0.5699
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "there/gtsignstudy4a.8031-there-2023_01_25_19_23_39.975-1.mp4",
+   "clipStart": 0.5028,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "later",
+  "label": "LATER",
+  "group": "Time",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 1.0667,
+  "fps": 30.001,
+  "tracked": [
+   0.1333,
+   0.9333
+  ],
+  "foundPct": 88,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "later/gtsignstudy4a.8037-later-2023_01_28_13_56_04.330-0.mp4",
+   "clipStart": 0.0,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "tomorrow",
+  "label": "TOMORROW",
+  "group": "Time",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 0.8023,
+  "fps": 29.917,
+  "tracked": [
+   0.1337,
+   0.6686
+  ],
+  "foundPct": 88,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "tomorrow/gtsignstudy4a.8036-tomorrow-2023_01_25_20_45_54.826-0.mp4",
+   "clipStart": 0.4345,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "yesterday",
+  "label": "YESTERDAY",
+  "group": "Time",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.9359,
+  "fps": 29.92,
+  "tracked": [
+   0.1337,
+   0.8022
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "yesterday/gtsignstudy4a.8038-yesterday-2023_01_26_08_43_10.926-0.mp4",
+   "clipStart": 0.635,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "will",
+  "label": "WILL",
+  "group": "Time",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.5028,
+  "fps": 29.83,
+  "tracked": [
+   0.1341,
+   0.3687
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "will/gtsignstudy4a.8031-will-2023_01_24_20_23_32.776-0.mp4",
+   "clipStart": 0.704,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
  }
 ]

@@ -38,7 +38,50 @@ COLOURS = [
     ("brown", "BROWN", "brown_05", None),
     ("black", "BLACK", "black_02", None),
 ]
-SIGNS = [("Everyday", *s) for s in EVERYDAY] + [("Colours", *s) for s in COLOURS]
+LEFT = "This signer uses their left hand."
+FAMILY = [
+    ("grandma", "GRANDMA", "grandma_02", None),
+    ("grandpa", "GRANDPA", "grandpa_01", None),
+    ("aunt", "AUNT", "aunt_04", None),
+    ("uncle", "UNCLE", "uncle_02", None),
+    ("boy", "BOY", "boy_01", None),
+    ("girl", "GIRL", "girl_02", LEFT),
+    ("my", "MY", "minemy_02", None),
+    ("we", "WE", "weus_01", LEFT),
+    ("he-she", "HE / SHE", "hesheit_01", "Point to the person. If they aren't here, point to a spot beside you."),
+]
+FOOD = [
+    ("food", "FOOD", "food_01", LEFT),
+    ("milk", "MILK", "milk_02", LEFT),
+    ("hungry", "HUNGRY", "hungry_03", None),
+    ("thirsty", "THIRSTY", "thirsty_01", None),
+]
+FEELINGS = [
+    ("cat", "CAT", "cat_04", "Often signed with both hands, one on each cheek."),
+    ("dog", "DOG", "dog_01", LEFT),
+    ("mad", "MAD", "mad_02", LEFT),
+    ("bad", "BAD", "bad_03", LEFT),
+    ("yucky", "YUCKY", "yucky_01", LEFT),
+    ("like", "LIKE", "like_05", None),
+    ("not", "NOT", "not_02", None),
+    ("cute", "CUTE", "cute_01", None),
+]
+WORLD = [
+    ("see", "SEE", "see_02", LEFT),
+    ("outside", "OUTSIDE", "outside_01", None),
+    ("that", "THAT", "that_01", None),
+    ("there", "THERE", "there_03", None),
+]
+TIME = [
+    ("later", "LATER", "later_01", LEFT),
+    ("tomorrow", "TOMORROW", "tomorrow_01", LEFT),
+    ("yesterday", "YESTERDAY", "yesterday_01", None),
+    ("will", "WILL", "will_01", None),
+]
+SIGNS = ([("Everyday", *s) for s in EVERYDAY] + [("Colours", *s) for s in COLOURS]
+         + [("Family", *s) for s in FAMILY] + [("Food", *s) for s in FOOD]
+         + [("Feelings", *s) for s in FEELINGS] + [("World", *s) for s in WORLD]
+         + [("Time", *s) for s in TIME])
 
 sources = {m["file"].removesuffix(".mp4"): m["source"]
            for m in json.loads(manifest_path.read_text(encoding="utf-8"))}

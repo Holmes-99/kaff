@@ -209,7 +209,7 @@ main, .page-message {
   padding: 0.25rem 0.5rem 0.5rem;
 }
 .segmented { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.segmented button, .slow {
+.segmented button, .path-toggle {
   min-block-size: 2.75rem;
   padding-inline: 0.9rem;
   border-radius: 999px;
@@ -217,6 +217,7 @@ main, .page-message {
   font-size: 0.9375rem;
   font-weight: 500;
 }
+.path-toggle { display: inline-flex; align-items: center; gap: 0.4rem; }
 .player [aria-pressed="true"] { background: var(--turquoise-deep); color: #fff; box-shadow: var(--clay-deep); }
 .player button:disabled { opacity: 0.6; }
 

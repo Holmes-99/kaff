@@ -3,22 +3,39 @@ import { SignStage, type ViewName } from "./player/SignStage";
 import type { SignData } from "./player/types";
 import { characterUrl } from "./signs";
 
-const REST_BETWEEN_REPEATS = 0.9; // seconds
-const SLOW = 0.5;
+export type Speed = "slow" | "medium" | "real";
+
+// Recordings are at natural signing speed, often half a second for a whole
+// sign, which is too fast to follow at first.
+const SPEEDS: { id: Speed; label: string; rate: number }[] = [
+  { id: "slow", label: "Slow", rate: 0.35 },
+  { id: "medium", label: "Medium", rate: 0.6 },
+  { id: "real", label: "Real", rate: 1 },
+];
 const VIEWS: { id: ViewName; label: string }[] = [
   { id: "front", label: "Front" },
   { id: "side", label: "Side" },
   { id: "mine", label: "My view" },
 ];
+const PATH_KEY = "kaff.path.v1";
+
+function readPath() {
+  try {
+    return localStorage.getItem(PATH_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
 
 /**
- * The signer, signing on repeat. `slow` forces half speed; otherwise the
- * learner can switch it. The movement always comes from the clock, so a slow
- * device drops frames instead of stretching the sign.
+ * The signer, signing on repeat: the hand rises from rest, signs, then lowers.
+ * The movement always comes from the clock, so a slow device drops frames
+ * instead of stretching the sign.
  */
-export function Player({ sign, slow: forceSlow = false, label }: {
+export function Player({ sign, speed: startSpeed = "medium", label }: {
   sign: SignData | null;
-  slow?: boolean;
+  /** The speed each new step starts at. The learner can change it. */
+  speed?: Speed;
   /** What a screen reader hears, e.g. "The signer is signing a word". */
   label: string;
 }) {
@@ -27,9 +44,11 @@ export function Player({ sign, slow: forceSlow = false, label }: {
   const stageRef = useRef<SignStage | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [slowChoice, setSlowChoice] = useState(false);
+  const [speed, setSpeed] = useState<Speed>(startSpeed);
+  const [path, setPath] = useState(readPath);
   const [view, setView] = useState<ViewName | null>("front");
-  const slow = forceSlow || slowChoice;
+
+  useEffect(() => setSpeed(startSpeed), [startSpeed, sign]);
 
   useEffect(() => {
     let stage: SignStage;
@@ -68,23 +87,30 @@ export function Player({ sign, slow: forceSlow = false, label }: {
     setView("front");
   }, [sign, ready]);
 
-  // Repeat the sign with a short rest between, so the learner can copy along.
+  useEffect(() => {
+    stageRef.current?.setPath(path);
+    try {
+      localStorage.setItem(PATH_KEY, path ? "on" : "off");
+    } catch {
+      // Storage can be blocked. The choice still holds for this visit.
+    }
+  }, [path, ready]);
+
+  // Repeat the sign: rise from rest, sign, hold, lower, pause.
   useEffect(() => {
     const stage = stageRef.current;
     if (!sign || !ready || !stage) return;
-    const [start, end] = sign.tracked;
-    const speed = slow ? SLOW : 1;
+    const rate = SPEEDS.find((s) => s.id === speed)!.rate;
+    const loop = stage.loopSeconds(rate);
     const began = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      const cycle = (end - start) / speed + REST_BETWEEN_REPEATS;
-      const into = (((now - began) / 1000) % cycle) * speed;
-      stage.show(Math.min(end, start + into));
+      stage.showLoop(((now - began) / 1000) % loop, rate);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [sign, ready, slow]);
+  }, [sign, ready, speed]);
 
   const chooseView = (next: ViewName) => {
     setView(next);
@@ -107,10 +133,19 @@ export function Player({ sign, slow: forceSlow = false, label }: {
               onClick={() => chooseView(v.id)}>{v.label}</button>
           ))}
         </div>
-        {!forceSlow && (
-          <button type="button" className="slow" aria-pressed={slowChoice} disabled={!shown}
-            onClick={() => setSlowChoice((s) => !s)}>Slow</button>
-        )}
+        <button type="button" className="path-toggle" aria-pressed={path} disabled={!shown}
+          onClick={() => setPath((p) => !p)}>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M3 15c3-8 6 2 9-5s4-4 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          Path
+        </button>
+        <div className="segmented" role="group" aria-label="Speed">
+          {SPEEDS.map((s) => (
+            <button key={s.id} type="button" aria-pressed={speed === s.id} disabled={!shown}
+              onClick={() => setSpeed(s.id)}>{s.label}</button>
+          ))}
+        </div>
       </div>
     </div>
   );

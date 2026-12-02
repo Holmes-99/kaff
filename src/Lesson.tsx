@@ -118,12 +118,12 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
       <h1 ref={headingRef} tabIndex={-1} className="step-title">{heading}</h1>
       {step.kind === "meet" && sign && <p className="step-note">{startHint(sign)} Watch it a few times.</p>}
       {step.kind === "copy" && (
-        <p className="step-note">It's slowed down now. Sign {label(step.sign)} with your own hand, along with her.</p>
+        <p className="step-note">Now slower. Sign {label(step.sign)} with your own hand, along with her. Turn on Path to see how the hand moves.</p>
       )}
 
       {failed
         ? <p className="stage-message" role="alert">This sign couldn't load. Check your connection.</p>
-        : <Player sign={sign} slow={step.kind === "copy"} label={playerLabel} />}
+        : <Player sign={sign} speed={step.kind === "copy" ? "slow" : "medium"} label={playerLabel} />}
 
       {step.kind === "quiz" && (
         <div className="choices" role="group" aria-label="Choose an answer">

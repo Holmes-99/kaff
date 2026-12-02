@@ -54,7 +54,7 @@ export class SignStage {
   private face!: Face;
   private trail: THREE.InstancedMesh;
   private trailPath: THREE.Vector3[] = [];
-  private trailOn = true;
+  private trailOn = false; // off until the learner asks for it
   private posed: PosedFrame[] = [];
   private sign: SignData | null = null;
   private headFrames: { t: number; q: THREE.Quaternion }[] = [];

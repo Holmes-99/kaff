@@ -39,7 +39,7 @@ export function App() {
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<Mode>("explore");
   const [view, setView] = useState<ViewName | null>("front");
-  const [trail, setTrail] = useState(true);
+  const [trail, setTrail] = useState(false);
   const [speed, setSpeed] = useState(0.25);
   const [bpm, setBpm] = useState(80);
   const [muted, setMuted] = useState(false);

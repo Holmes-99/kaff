@@ -1,4 +1,4 @@
-import { currentLesson, UNITS } from "./course";
+import { currentLesson, phraseOf, UNITS } from "./course";
 import type { SignInfo } from "./player/types";
 
 /** The course, top to bottom. Done lessons can be redone; later ones stay locked. */
@@ -26,7 +26,8 @@ export function Path({ done, index, onStart }: {
               const isDone = done.includes(lesson.id);
               const isCurrent = current?.id === lesson.id;
               const state = isDone ? "done" : isCurrent ? "current" : "locked";
-              const detail = lesson.signs.length > 0 ? lesson.signs.map(label).join(", ") : "Quiz on this unit";
+              const items = [...lesson.signs.map(label), ...(lesson.phrases ?? []).map((p) => phraseOf(p)?.english ?? p)];
+              const detail = items.length > 0 ? items.join(", ") : "Quiz on this unit";
               return (
                 <li key={lesson.id} data-state={state}>
                   <button type="button" className="stone" disabled={state === "locked"}

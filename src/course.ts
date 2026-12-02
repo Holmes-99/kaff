@@ -8,6 +8,54 @@ export interface Lesson {
   title: string;
   /** New signs taught in this lesson. A review lesson has none and quizzes the unit. */
   signs: string[];
+  /** New phrases, by id. */
+  phrases?: string[];
+}
+
+/**
+ * A short phrase made of signs from the course, in ASL word order. Each sign
+ * comes from a different recording, so the joins are smoothed by the player.
+ */
+export interface Phrase {
+  id: string;
+  signs: string[];
+  english: string;
+  /** Shown when the phrase is met: how it differs from English. */
+  note: string;
+}
+
+export const PHRASES: Phrase[] = [
+  { id: "thanks-bye", signs: ["thank-you", "bye"], english: "Thanks, bye!",
+    note: "The same two signs, in the same order as English." },
+  { id: "my-mom", signs: ["my", "mom"], english: "My mom",
+    note: "MY is a flat hand on your chest." },
+  { id: "my-grandma", signs: ["my", "grandma"], english: "My grandma",
+    note: "Same pattern: MY, then the person." },
+  { id: "water-please", signs: ["water", "please"], english: "Water, please.",
+    note: "The thing you want comes first, then PLEASE." },
+  { id: "milk-please", signs: ["milk", "please"], english: "Milk, please.",
+    note: "Same pattern as WATER PLEASE. This MILK signer uses their left hand." },
+  { id: "where-mom", signs: ["mom", "where"], english: "Where is Mom?",
+    note: "Question words like WHERE usually come at the end. Signers also lower their eyebrows when they ask one." },
+  { id: "grandpa-outside", signs: ["grandpa", "outside"], english: "Grandpa is outside.",
+    note: "ASL has no word for \"is\". The person, then where they are." },
+  { id: "that-red", signs: ["that", "red"], english: "That is red.",
+    note: "Point at the thing with THAT, then say what it is." },
+  { id: "my-cat-cute", signs: ["my", "cat", "cute"], english: "My cat is cute.",
+    note: "The topic first (MY CAT), then what you say about it (CUTE)." },
+  { id: "dad-mad", signs: ["dad", "mad"], english: "Dad is mad.",
+    note: "Show it on your face too. In ASL the face carries the feeling." },
+  { id: "not-happy", signs: ["not", "happy"], english: "Not happy.",
+    note: "NOT comes before the word it changes, and you shake your head a little." },
+  { id: "tomorrow-grandma-home", signs: ["tomorrow", "grandma", "home"], english: "Tomorrow, Grandma will be home.",
+    note: "Time comes first in ASL: when, then who, then what." },
+];
+
+/** A sign name as plain English words to read aloud: THANK YOU -> thank you. */
+export const spoken = (label: string) => label.toLowerCase().replace(" / ", " or ");
+
+export function phraseOf(id: string): Phrase | undefined {
+  return PHRASES.find((p) => p.id === id);
 }
 
 export interface Unit {
@@ -20,24 +68,38 @@ export const UNITS: Unit[] = [
     title: "Greetings",
     lessons: [
       { id: "hello", title: "Say hello", signs: ["hello", "bye"] },
-      { id: "manners", title: "Good manners", signs: ["thank-you", "please"] },
+      { id: "manners", title: "Good manners", signs: ["thank-you", "please"], phrases: ["thanks-bye"] },
       { id: "fine", title: "How are you?", signs: ["fine", "happy"] },
       { id: "review-1", title: "Review: greetings", signs: [] },
     ],
   },
   {
-    title: "Family and home",
+    title: "Family",
     lessons: [
       { id: "parents", title: "Parents", signs: ["mom", "dad"] },
-      { id: "home", title: "At home", signs: ["home", "water", "drink"] },
-      { id: "review-2", title: "Review: family and home", signs: [] },
+      { id: "grandparents", title: "Grandparents", signs: ["grandma", "grandpa"] },
+      { id: "my-family", title: "My family", signs: ["my"], phrases: ["my-mom", "my-grandma"] },
+      { id: "relatives", title: "Aunts and uncles", signs: ["aunt", "uncle"] },
+      { id: "people", title: "People", signs: ["boy", "girl", "he-she", "we"] },
+      { id: "review-2", title: "Review: family", signs: [] },
     ],
   },
   {
-    title: "Questions",
+    title: "Food and home",
     lessons: [
-      { id: "questions", title: "Ask a question", signs: ["where", "why", "no"] },
-      { id: "review-3", title: "Review: questions", signs: [] },
+      { id: "home", title: "At home", signs: ["home", "water", "drink"] },
+      { id: "food", title: "Food and milk", signs: ["food", "milk"] },
+      { id: "asking", title: "Asking for things", signs: [], phrases: ["water-please", "milk-please"] },
+      { id: "hungry", title: "Hungry and thirsty", signs: ["hungry", "thirsty"] },
+      { id: "review-3", title: "Review: food and home", signs: [] },
+    ],
+  },
+  {
+    title: "Questions and places",
+    lessons: [
+      { id: "questions", title: "Ask a question", signs: ["where", "why", "no"], phrases: ["where-mom"] },
+      { id: "places", title: "Here and there", signs: ["see", "there", "outside"], phrases: ["grandpa-outside"] },
+      { id: "review-4", title: "Review: questions and places", signs: [] },
     ],
   },
   {
@@ -45,7 +107,25 @@ export const UNITS: Unit[] = [
     lessons: [
       { id: "warm", title: "Warm colours", signs: ["red", "orange", "brown"] },
       { id: "cool", title: "Cool colours", signs: ["green", "blue", "black"] },
-      { id: "review-4", title: "Review: colours", signs: [] },
+      { id: "that", title: "Point it out", signs: ["that"], phrases: ["that-red"] },
+      { id: "review-5", title: "Review: colours", signs: [] },
+    ],
+  },
+  {
+    title: "Pets and feelings",
+    lessons: [
+      { id: "pets", title: "Pets", signs: ["cat", "dog", "cute"], phrases: ["my-cat-cute"] },
+      { id: "feelings", title: "Feelings", signs: ["mad", "bad", "yucky"], phrases: ["dad-mad"] },
+      { id: "likes", title: "Like and not", signs: ["like", "not"], phrases: ["not-happy"] },
+      { id: "review-6", title: "Review: pets and feelings", signs: [] },
+    ],
+  },
+  {
+    title: "Time",
+    lessons: [
+      { id: "when", title: "Yesterday and tomorrow", signs: ["yesterday", "tomorrow"] },
+      { id: "later", title: "Later", signs: ["later", "will"], phrases: ["tomorrow-grandma-home"] },
+      { id: "review-7", title: "Review: time", signs: [] },
     ],
   },
 ];
@@ -56,9 +136,12 @@ export function unitOf(lesson: Lesson): Unit {
   return UNITS.find((u) => u.lessons.includes(lesson))!;
 }
 
-/** The signs a lesson's quiz covers: its own, or the whole unit for a review. */
-export function quizSigns(lesson: Lesson): string[] {
-  return lesson.signs.length > 0 ? lesson.signs : unitOf(lesson).lessons.flatMap((l) => l.signs);
+const ownItems = (lesson: Lesson) => [...lesson.signs, ...(lesson.phrases ?? [])];
+
+/** The signs and phrases a lesson's quiz covers: its own, or the whole unit for a review. */
+export function quizItems(lesson: Lesson): string[] {
+  const own = ownItems(lesson);
+  return own.length > 0 ? own : unitOf(lesson).lessons.flatMap(ownItems);
 }
 
 // ---------------------------------------------------------------- progress
@@ -89,6 +172,11 @@ export function currentLesson(done: string[]): Lesson | null {
 
 export function unlockedSigns(done: string[]): string[] {
   return LESSONS.filter((l) => done.includes(l.id)).flatMap((l) => l.signs);
+}
+
+export function unlockedPhrases(done: string[]): Phrase[] {
+  const ids = LESSONS.filter((l) => done.includes(l.id)).flatMap((l) => l.phrases ?? []);
+  return PHRASES.filter((p) => ids.includes(p.id));
 }
 
 // ---------------------------------------------------------------- hints

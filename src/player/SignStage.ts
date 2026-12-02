@@ -5,9 +5,9 @@ import { poseSign, type BodySurface } from "./handPose";
 import { ease, sample, smooth, type Track } from "./motion";
 import { Signer } from "./signer";
 import { bodySurface } from "./surface";
-import type { SignData, SignFrame } from "./types";
+import type { Side, SignData, SignFrame } from "./types";
 
-export type ViewName = "front" | "side" | "mine";
+export type ViewName = "front" | "side" | "mine" | "hand";
 
 const TARGET = new THREE.Vector3(0, -0.36, 0.15);
 
@@ -17,6 +17,7 @@ const RISE = 0.7;
 const HOLD = 0.6;
 const LOWER = 0.7;
 const PAUSE = 0.5;
+const MOVE = 0.45; // from the end of one sign in a phrase to the start of the next
 
 const PATH_COLOUR = "#1b2257"; // indigo: stands out on the pink shirt and the turquoise stage
 const PATH_SEGMENTS = 120;
@@ -38,6 +39,27 @@ function handPose(row: number[]) {
   };
 }
 
+/** One sign, ready to play. */
+interface Clip {
+  sign: SignData;
+  start: number;
+  end: number;
+  hand: Track;
+  head: Track | null;
+  face: Track | null;
+  /** Arm bone rotations at the first and last moment. */
+  first: THREE.Quaternion[];
+  last: THREE.Quaternion[];
+  path: THREE.Group;
+  drawn: THREE.Mesh | null;
+}
+
+interface Part {
+  kind: "rise" | "sign" | "move" | "hold" | "lower" | "pause";
+  clip: number;
+  seconds: number;
+}
+
 /** Draws the signer. It shows whatever time it is given; the app owns playback. */
 export class SignStage {
   readonly renderer: THREE.WebGLRenderer;
@@ -49,18 +71,19 @@ export class SignStage {
   private scene = new THREE.Scene();
   private signer!: Signer;
   private surface!: BodySurface;
-  private sign: SignData | null = null;
-  private hand: Track | null = null;
-  private head: Track | null = null;
-  private face: Track | null = null;
-  private restArm: THREE.Quaternion[] = [];
+  private clips: Clip[] = [];
+  private rest: Record<Side, THREE.Quaternion[]> = { left: [], right: [] };
   private path = new THREE.Group();
-  private pathDrawn: THREE.Mesh | null = null;
   private view: ViewName = "front";
-  private flight: { from: THREE.Vector3; to: THREE.Vector3; start: number; ms: number } | null = null;
+  private flight: {
+    from: THREE.Vector3; to: THREE.Vector3; fromFocus: THREE.Vector3; toFocus: THREE.Vector3;
+    start: number; ms: number;
+  } | null = null;
+  /** The sign being shown, so the Hand view knows which hand to follow. */
+  private current = 0;
   private dirty = true;
   private raf = 0;
-  private time = 0;
+  private nextBlink = 1;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -119,12 +142,30 @@ export class SignStage {
     this.dirty = true;
   }
 
+  /** Show one sign. */
   setSign(sign: SignData) {
-    this.sign = sign;
+    this.setSigns([sign]);
+  }
+
+  /** Show a phrase: the signs one after another, the hand moving from one into the next. */
+  setSigns(signs: SignData[]) {
+    this.signer.relax("right");
+    this.signer.relax("left");
+    this.rest = { right: this.signer.armPose("right"), left: this.signer.armPose("left") };
+    this.clips = signs.flatMap((sign) => {
+      const clip = this.prepare(sign);
+      return clip ? [clip] : [];
+    });
+    this.buildPaths();
+    this.showLoop(0, 1);
+  }
+
+  private prepare(sign: SignData): Clip | null {
     const [start, end] = sign.tracked;
     const posed = poseSign(sign, this.surface).filter((p) => p.t >= start && p.t <= end);
+    if (posed.length === 0) return null;
     // Tracking jitters from frame to frame, so every track is smoothed first.
-    this.hand = posed.length === 0 ? null : smooth({
+    const hand = smooth({
       t: posed.map((p) => p.t),
       rows: posed.map((p) => [
         ...p.position.toArray(),
@@ -147,108 +188,188 @@ export class SignStage {
       previous = q;
       return q.toArray() as number[];
     });
-    this.head = turns.length === 0 ? null : smooth({ t: turns.map((x) => x.t), rows: headRows }, 2);
     const faces = sign.frames.filter((f) => f.face);
-    this.face = faces.length === 0 ? null
-      : smooth({ t: faces.map((f) => f.t), rows: faces.map((f) => f.face!) }, 2);
 
-    this.signer.relax(sign.hand === "right" ? "left" : "right");
-    this.signer.relax(sign.hand);
-    this.restArm = this.signer.armPose(sign.hand);
-    this.buildPath();
-    this.show(start);
+    const clip: Clip = {
+      sign, start, end, hand,
+      head: turns.length === 0 ? null : smooth({ t: turns.map((x) => x.t), rows: headRows }, 2),
+      face: faces.length === 0 ? null
+        : smooth({ t: faces.map((f) => f.t), rows: faces.map((f) => f.face!) }, 2),
+      first: [], last: [], path: new THREE.Group(), drawn: null,
+    };
+    this.signer.reach(sign.hand, handPose(sample(hand, start)));
+    clip.first = this.signer.armPose(sign.hand);
+    this.signer.reach(sign.hand, handPose(sample(hand, end)));
+    clip.last = this.signer.armPose(sign.hand);
+    this.signer.blendArm(sign.hand, this.rest[sign.hand], this.rest[sign.hand], 0);
+    return clip;
+  }
+
+  /** The parts of one loop, in order, with how long each lasts at this speed. */
+  private parts(speed: number): Part[] {
+    const parts: Part[] = [];
+    if (this.clips.length === 0) return parts;
+    parts.push({ kind: "rise", clip: 0, seconds: RISE });
+    this.clips.forEach((clip, i) => {
+      if (i > 0) parts.push({ kind: "move", clip: i, seconds: MOVE });
+      parts.push({ kind: "sign", clip: i, seconds: (clip.end - clip.start) / speed });
+    });
+    const last = this.clips.length - 1;
+    parts.push({ kind: "hold", clip: last, seconds: HOLD });
+    parts.push({ kind: "lower", clip: last, seconds: LOWER });
+    parts.push({ kind: "pause", clip: last, seconds: PAUSE });
+    return parts;
   }
 
   /** How long one loop takes at this speed (1 = as recorded), in seconds. */
   loopSeconds(speed: number) {
-    if (!this.sign) return 1;
-    const [start, end] = this.sign.tracked;
-    return RISE + (end - start) / speed + HOLD + LOWER + PAUSE;
-  }
-
-  /** Show the loop `at` seconds in: rise from rest, sign, hold, lower, pause. */
-  showLoop(at: number, speed: number) {
-    if (!this.sign) return;
-    const [start, end] = this.sign.tracked;
-    const signing = (end - start) / speed;
-    let s = at;
-    if (s < RISE) return this.show(start, ease(s / RISE));
-    if ((s -= RISE) < signing) return this.show(start + s * speed);
-    if ((s -= signing) < HOLD) return this.show(end);
-    if ((s -= HOLD) < LOWER) return this.show(end, 1 - ease(s / LOWER));
-    this.show(end, 0);
+    return Math.max(1, this.parts(speed).reduce((sum, p) => sum + p.seconds, 0));
   }
 
   /**
-   * Show the sign at `t` seconds. `weight` blends from the resting pose (0) to
-   * the sign (1). Times outside the tracked part are clamped.
+   * Show the loop `at` seconds in: the hand rises from rest, signs each sign
+   * (moving smoothly between them), holds the last shape, lowers and pauses.
    */
-  show(t: number, weight = 1) {
-    const sign = this.sign;
-    if (!sign || !this.hand) return;
-    this.time = THREE.MathUtils.clamp(t, sign.tracked[0], sign.tracked[1]);
-    this.signer.reach(sign.hand, handPose(sample(this.hand, this.time)));
-    if (weight < 1) {
-      this.signer.blendArm(sign.hand, this.restArm, this.signer.armPose(sign.hand), weight);
+  showLoop(at: number, speed: number) {
+    let s = at;
+    for (const part of this.parts(speed)) {
+      if (s >= part.seconds && part.kind !== "pause") {
+        s -= part.seconds;
+        continue;
+      }
+      const k = Math.min(1, s / part.seconds);
+      const clip = this.clips[part.clip];
+      switch (part.kind) {
+        case "rise": return this.show(part.clip, clip.start, ease(k));
+        case "sign": return this.show(part.clip, clip.start + s * speed);
+        case "move": return this.move(part.clip, ease(k));
+        case "hold": return this.show(part.clip, clip.end);
+        case "lower": return this.show(part.clip, clip.end, 1 - ease(k));
+        case "pause": return this.show(part.clip, clip.end, 0);
+      }
     }
+  }
 
-    const turn = new THREE.Quaternion();
-    if (this.head) turn.fromArray(sample(this.head, this.time)).normalize();
-    this.signer.turnHead(new THREE.Quaternion().slerp(turn, weight));
-    if (this.face) {
-      this.signer.setFace(sign.faceShapes, sample(this.face, this.time).map((v) => v * weight));
-    }
-    this.drawPath();
+  /**
+   * Show sign `index` at `t` seconds. `weight` blends from the resting pose (0)
+   * to the sign (1). Times outside the tracked part are clamped.
+   */
+  show(index: number, t: number, weight = 1) {
+    const clip = this.clips[index];
+    if (!clip) return;
+    this.current = index;
+    const side = clip.sign.hand;
+    const time = THREE.MathUtils.clamp(t, clip.start, clip.end);
+    const life = this.life();
+    this.signer.breathe(life.breath);
+    this.restOther(side);
+    this.signer.reach(side, handPose(sample(clip.hand, time)));
+    if (weight < 1) this.signer.blendArm(side, this.rest[side], this.signer.armPose(side), weight);
+    this.signer.turnHead(new THREE.Quaternion().slerp(this.headAt(clip, time), weight).multiply(life.sway));
+    this.signer.setFace(clip.sign.faceShapes, this.faceAt(clip, time).map((v) => v * weight), life.blink);
+    this.drawPath(index, (time - clip.start) / Math.max(1e-6, clip.end - clip.start));
     this.dirty = true;
+  }
+
+  /** Move from the end of the sign before `index` to the start of sign `index`. */
+  private move(index: number, k: number) {
+    const from = this.clips[index - 1];
+    const to = this.clips[index];
+    const a = from.sign.hand;
+    const b = to.sign.hand;
+    this.current = index;
+    const life = this.life();
+    this.signer.breathe(life.breath);
+    if (a === b) {
+      this.signer.blendArm(a, from.last, to.first, k);
+    } else {
+      // A different hand: one lowers while the other rises.
+      this.signer.blendArm(a, from.last, this.rest[a], k);
+      this.signer.blendArm(b, this.rest[b], to.first, k);
+    }
+    this.signer.turnHead(this.headAt(from, from.end).slerp(this.headAt(to, to.start), k).multiply(life.sway));
+    const f0 = this.faceAt(from, from.end);
+    const f1 = this.faceAt(to, to.start);
+    // Both recordings share the same face shape names.
+    this.signer.setFace(to.sign.faceShapes, f1.map((v, i) => (f0[i] ?? 0) + (v - (f0[i] ?? 0)) * k), life.blink);
+    this.drawPath(index, 0);
+    this.dirty = true;
+  }
+
+  /**
+   * Small movements that keep a still person alive: breathing, blinking every
+   * few seconds and a slight drift of the head. They never touch the hands.
+   */
+  private life() {
+    const t = performance.now() / 1000;
+    if (t > this.nextBlink + 0.2) this.nextBlink = t + 2.5 + Math.random() * 3;
+    const into = t - this.nextBlink;
+    const blink = into >= 0 && into < 0.2 ? Math.sin((into / 0.2) * Math.PI) : 0;
+    const sway = new THREE.Quaternion().setFromEuler(new THREE.Euler(
+      Math.sin(t * 0.7) * 0.012, Math.sin(t * 0.43 + 1) * 0.018, Math.sin(t * 0.55 + 2) * 0.01));
+    return { breath: Math.sin((t * 2 * Math.PI) / 4.2), blink, sway };
+  }
+
+  private restOther(side: Side) {
+    const other: Side = side === "right" ? "left" : "right";
+    this.signer.blendArm(other, this.rest[other], this.rest[other], 0);
+  }
+
+  private headAt(clip: Clip, t: number) {
+    const q = new THREE.Quaternion();
+    return clip.head ? q.fromArray(sample(clip.head, t)).normalize() : q;
+  }
+
+  private faceAt(clip: Clip, t: number): number[] {
+    return clip.face ? sample(clip.face, t) : [];
   }
 
   // ---------------------------------------------------------------- path
 
   /**
-   * The hand's path as a smooth line: faint for the whole sign, solid for the
+   * Each sign's path as a smooth line: faint for the whole sign, solid for the
    * part already signed, with a dot where it starts and an arrow where it ends.
+   * Only the sign being signed shows its path.
    */
-  private buildPath() {
-    for (const child of [...this.path.children]) {
-      this.path.remove(child);
-      const mesh = child as THREE.Mesh;
+  private buildPaths() {
+    this.path.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
       mesh.geometry.dispose();
       (mesh.material as THREE.Material).dispose();
-    }
-    this.pathDrawn = null;
-    const hand = this.hand;
-    if (!this.sign || !hand) return;
-
-    // The middle of the palm follows the hand without the fingers' movement.
-    const [start, end] = this.sign.tracked;
-    const points = Array.from({ length: 40 }, (_, n) => {
-      const j = handPose(sample(hand, start + ((end - start) * n) / 39)).joints;
-      return j[0].clone().add(j[9]).multiplyScalar(0.5);
     });
-    const curve = new THREE.CatmullRomCurve3(points, false, "centripetal");
-    const material = (opacity: number) => new THREE.MeshBasicMaterial({
-      color: PATH_COLOUR, transparent: true, opacity, depthTest: false, depthWrite: false });
+    this.path.clear();
 
-    const ghost = new THREE.Mesh(new THREE.TubeGeometry(curve, PATH_SEGMENTS, 0.016, PATH_SIDES), material(0.35));
-    const drawn = new THREE.Mesh(new THREE.TubeGeometry(curve, PATH_SEGMENTS, 0.03, PATH_SIDES), material(0.95));
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), material(1));
-    dot.position.copy(points[0]);
-    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 16), material(1));
-    arrow.position.copy(curve.getPoint(1));
-    arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(1));
-    // Drawn over everything, so the hand never hides its own path.
-    for (const [n, m] of [ghost, drawn, dot, arrow].entries()) m.renderOrder = 10 + n;
-    this.path.add(ghost, drawn, dot, arrow);
-    this.pathDrawn = drawn;
-    this.drawPath();
+    for (const clip of this.clips) {
+      // The middle of the palm follows the hand without the fingers' movement.
+      const points = Array.from({ length: 40 }, (_, n) => {
+        const j = handPose(sample(clip.hand, clip.start + ((clip.end - clip.start) * n) / 39)).joints;
+        return j[0].clone().add(j[9]).multiplyScalar(0.5);
+      });
+      const curve = new THREE.CatmullRomCurve3(points, false, "centripetal");
+      const material = (opacity: number) => new THREE.MeshBasicMaterial({
+        color: PATH_COLOUR, transparent: true, opacity, depthTest: false, depthWrite: false });
+
+      const ghost = new THREE.Mesh(new THREE.TubeGeometry(curve, PATH_SEGMENTS, 0.016, PATH_SIDES), material(0.35));
+      const drawn = new THREE.Mesh(new THREE.TubeGeometry(curve, PATH_SEGMENTS, 0.03, PATH_SIDES), material(0.95));
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), material(1));
+      dot.position.copy(points[0]);
+      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 16), material(1));
+      arrow.position.copy(curve.getPoint(1));
+      arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(1));
+      // Drawn over everything, so the hand never hides its own path.
+      for (const [n, m] of [ghost, drawn, dot, arrow].entries()) m.renderOrder = 10 + n;
+      clip.path.add(ghost, drawn, dot, arrow);
+      clip.path.visible = false;
+      clip.drawn = drawn;
+      this.path.add(clip.path);
+    }
   }
 
-  private drawPath() {
-    if (!this.sign || !this.pathDrawn) return;
-    const [start, end] = this.sign.tracked;
-    const done = end > start ? (this.time - start) / (end - start) : 1;
+  private drawPath(index: number, done: number) {
+    this.clips.forEach((clip, i) => (clip.path.visible = i === index));
     // A tube is drawn segment by segment, 6 indices for each side.
-    this.pathDrawn.geometry.setDrawRange(0, Math.round(done * PATH_SEGMENTS) * PATH_SIDES * 6);
+    this.clips[index]?.drawn?.geometry.setDrawRange(0, Math.round(done * PATH_SEGMENTS) * PATH_SIDES * 6);
   }
 
   setPath(on: boolean) {
@@ -261,19 +382,26 @@ export class SignStage {
   setView(view: ViewName, animate = true) {
     this.view = view;
     const mine = view === "mine";
-    const d = this.distance() * (mine ? 0.85 : 1);
-    const angle = { front: 0, side: this.sign?.hand === "left" ? 0.95 : -0.95, mine: Math.PI }[view];
-    const lift = mine ? 1.1 : 0.12;
+    const left = this.clips[0]?.sign.hand === "left";
+    // The Hand view moves in close and follows the hand, to show its shape.
+    const focus = view === "hand" ? this.handFocus() : TARGET.clone();
+    const d = this.distance() * { front: 1, side: 1, mine: 0.85, hand: 0.36 }[view];
+    const angle = { front: 0, side: left ? 0.95 : -0.95, mine: Math.PI, hand: left ? 0.3 : -0.3 }[view];
+    const lift = { front: 0.12, side: 0.12, mine: 1.1, hand: 0.15 }[view];
     const to = new THREE.Vector3(
-      TARGET.x + Math.sin(angle) * d, TARGET.y + lift, TARGET.z + Math.cos(angle) * d);
+      focus.x + Math.sin(angle) * d, focus.y + lift, focus.z + Math.cos(angle) * d);
     // "My view" looks over the signer's shoulder, as if the arm were the
     // learner's own. The head is hidden so it doesn't block the hand.
     this.signer?.showHead(!mine);
     this.limitTurn(false);
     if (animate) {
-      this.flight = { from: this.camera.position.clone(), to, start: performance.now(), ms: 550 };
+      this.flight = {
+        from: this.camera.position.clone(), to, fromFocus: this.controls.target.clone(), toFocus: focus,
+        start: performance.now(), ms: 550,
+      };
     } else {
       this.flight = null;
+      this.controls.target.copy(focus);
       this.camera.position.copy(to);
       this.limitTurn(true);
       this.controls.update();
@@ -292,6 +420,26 @@ export class SignStage {
     this.controls.maxAzimuthAngle = !on ? Infinity : max > Math.PI ? max - 2 * Math.PI : max;
   }
 
+  private handFocus(): THREE.Vector3 {
+    const side = this.clips[this.current]?.sign.hand;
+    if (!side || !this.signer) return TARGET.clone();
+    // Signs happen above the waist. When the arm rests between loops the camera
+    // stays at chest height instead of dropping to her hips.
+    const palm = this.signer.palm(side);
+    palm.y = Math.max(palm.y, -1.8);
+    return palm;
+  }
+
+  /** In the Hand view, drift after the hand so it stays in the middle. */
+  private follow() {
+    if (this.view !== "hand" || this.flight) return;
+    const delta = this.handFocus().sub(this.controls.target).multiplyScalar(0.08);
+    if (delta.lengthSq() < 1e-9) return;
+    this.controls.target.add(delta);
+    this.camera.position.add(delta);
+    this.dirty = true;
+  }
+
   private distance() {
     // Fit the signing space in both tall and wide screens.
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
@@ -300,18 +448,20 @@ export class SignStage {
 
   private fly(now: number) {
     if (!this.flight) return;
-    const { from, to, start, ms } = this.flight;
+    const { from, to, fromFocus, toFocus, start, ms } = this.flight;
     const k = Math.min(1, (now - start) / ms);
     const eased = 1 - (1 - k) ** 4;
     // Move around the character instead of straight through it.
-    const a = new THREE.Spherical().setFromVector3(from.clone().sub(TARGET));
-    const b = new THREE.Spherical().setFromVector3(to.clone().sub(TARGET));
+    const focus = fromFocus.clone().lerp(toFocus, eased);
+    this.controls.target.copy(focus);
+    const a = new THREE.Spherical().setFromVector3(from.clone().sub(fromFocus));
+    const b = new THREE.Spherical().setFromVector3(to.clone().sub(toFocus));
     let turn = b.theta - a.theta;
     turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
     this.camera.position.setFromSpherical(new THREE.Spherical(
       a.radius + (b.radius - a.radius) * eased,
       a.phi + (b.phi - a.phi) * eased,
-      a.theta + turn * eased)).add(TARGET);
+      a.theta + turn * eased)).add(focus);
     this.dirty = true;
     if (k === 1) {
       this.flight = null;
@@ -339,8 +489,9 @@ export class SignStage {
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
       this.fly(now);
+      this.follow();
       if (this.dirty) {
-        if (this.flight) this.camera.lookAt(TARGET);
+        if (this.flight) this.camera.lookAt(this.controls.target);
         else this.controls.update();
         this.render();
       }

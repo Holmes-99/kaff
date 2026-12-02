@@ -7,6 +7,14 @@ import type { Side } from "./types";
 // tools/build_signer.py. Its skeleton uses 3ds Max Biped names.
 
 const v = () => new THREE.Vector3();
+
+// The tracker reads expressions weaker than they look on video, and a 3D face
+// needs a little more to read at this size. Blinks stay as recorded.
+const FACE_GAIN: Record<string, number> = {
+  browDownLeft: 1.8, browDownRight: 1.8, browInnerUp: 1.8, browOuterUpLeft: 1.8, browOuterUpRight: 1.8,
+  eyeSquintLeft: 1.3, eyeSquintRight: 1.3, jawOpen: 1.3, mouthFunnel: 1.4, mouthPucker: 1.4,
+  mouthSmileLeft: 1.6, mouthSmileRight: 1.6, mouthFrownLeft: 1.6, mouthFrownRight: 1.6,
+};
 const q = () => new THREE.Quaternion();
 
 /** World rotation that takes `fromA` to `toA` and turns `fromB` as close as possible to `toB`. */
@@ -56,6 +64,7 @@ export class Signer {
   private arms: Record<Side, Arm>;
   private head: Joint;
   private neck: Joint;
+  private chest: Joint | null;
   private morphs: { mesh: THREE.Mesh; index: Map<string, number> }[] = [];
 
   constructor(model: THREE.Object3D) {
@@ -120,6 +129,7 @@ export class Signer {
     this.arms = { right: arm("right"), left: arm("left") };
     this.head = joint("Bip01 Head");
     this.neck = joint("Bip01 Neck");
+    this.chest = model.getObjectByName("Bip01_Spine2") ? joint("Bip01 Spine2") : null;
   }
 
   // ---------------------------------------------------------------- arms
@@ -251,16 +261,33 @@ export class Signer {
     this.setWorld(this.head, turn.clone().multiply(this.head.restWorld));
   }
 
-  /** Set the recorded expressions. Missing names are left at zero. */
-  setFace(names: string[], values: number[]) {
+  /** Set the recorded expressions, plus a blink (0 to 1). Missing names are left at zero. */
+  setFace(names: string[], values: number[], blink = 0) {
     for (const { mesh, index } of this.morphs) {
       const influences = mesh.morphTargetInfluences!;
       influences.fill(0);
       names.forEach((name, i) => {
         const at = index.get(name);
-        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(values[i] ?? 0, 0, 1);
+        const value = (values[i] ?? 0) * (FACE_GAIN[name] ?? 1);
+        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(value, 0, 1);
       });
+      for (const name of ["eyeBlinkLeft", "eyeBlinkRight"]) {
+        const at = index.get(name);
+        if (at !== undefined) influences[at] = Math.max(influences[at], blink);
+      }
     }
+  }
+
+  /** Where the hand is, in player units. */
+  palm(side: Side): THREE.Vector3 {
+    return this.arms[side].hand.bone.getWorldPosition(v());
+  }
+
+  /** Breathing: the chest leans a little forward and back (-1 to 1). */
+  breathe(amount: number) {
+    if (!this.chest) return;
+    const lean = q().setFromAxisAngle(new THREE.Vector3(1, 0, 0), amount * 0.012);
+    this.setWorld(this.chest, lean.multiply(this.chest.restWorld));
   }
 
   /** Hide the head, for "My view", where the learner sees the arm as their own. */

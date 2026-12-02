@@ -16,6 +16,7 @@ const VIEWS: { id: ViewName; label: string }[] = [
   { id: "front", label: "Front" },
   { id: "side", label: "Side" },
   { id: "mine", label: "My view" },
+  { id: "hand", label: "Hand" },
 ];
 const PATH_KEY = "kaff.path.v1";
 
@@ -32,10 +33,13 @@ function readPath() {
  * The movement always comes from the clock, so a slow device drops frames
  * instead of stretching the sign.
  */
-export function Player({ sign, speed: startSpeed = "medium", label }: {
-  sign: SignData | null;
+export function Player({ signs, speed: startSpeed = "medium", controls = true, label }: {
+  /** One sign, or the signs of a phrase in order. */
+  signs: SignData[] | null;
   /** The speed each new step starts at. The learner can change it. */
   speed?: Speed;
+  /** Show the view, speed and path buttons. */
+  controls?: boolean;
   /** What a screen reader hears, e.g. "The signer is signing a word". */
   label: string;
 }) {
@@ -48,7 +52,12 @@ export function Player({ sign, speed: startSpeed = "medium", label }: {
   const [path, setPath] = useState(readPath);
   const [view, setView] = useState<ViewName | null>("front");
 
-  useEffect(() => setSpeed(startSpeed), [startSpeed, sign]);
+  // Effects follow the signs by name, so a new array of the same signs changes nothing.
+  const key = signs?.map((s) => s.id).join(" ") ?? null;
+  const signsRef = useRef(signs);
+  signsRef.current = signs;
+
+  useEffect(() => setSpeed(startSpeed), [startSpeed, key]);
 
   useEffect(() => {
     let stage: SignStage;
@@ -81,25 +90,27 @@ export function Player({ sign, speed: startSpeed = "medium", label }: {
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!sign || !ready || !stage) return;
-    stage.setSign(sign);
+    if (!signsRef.current || !ready || !stage) return;
+    stage.setSigns(signsRef.current);
     stage.setView("front", false);
     setView("front");
-  }, [sign, ready]);
+  }, [key, ready]);
 
   useEffect(() => {
-    stageRef.current?.setPath(path);
+    // Without controls there is no way to turn the path off, so it stays hidden.
+    stageRef.current?.setPath(controls && path);
+    if (!controls) return;
     try {
       localStorage.setItem(PATH_KEY, path ? "on" : "off");
     } catch {
       // Storage can be blocked. The choice still holds for this visit.
     }
-  }, [path, ready]);
+  }, [path, ready, controls]);
 
   // Repeat the sign: rise from rest, sign, hold, lower, pause.
   useEffect(() => {
     const stage = stageRef.current;
-    if (!sign || !ready || !stage) return;
+    if (!key || !ready || !stage) return;
     const rate = SPEEDS.find((s) => s.id === speed)!.rate;
     const loop = stage.loopSeconds(rate);
     const began = performance.now();
@@ -110,7 +121,7 @@ export function Player({ sign, speed: startSpeed = "medium", label }: {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [sign, ready, speed]);
+  }, [key, ready, speed]);
 
   const chooseView = (next: ViewName) => {
     setView(next);
@@ -118,7 +129,7 @@ export function Player({ sign, speed: startSpeed = "medium", label }: {
     stageRef.current?.setView(next, !still);
   };
 
-  const shown = ready && sign !== null;
+  const shown = ready && signs !== null;
   return (
     <div className="player">
       <div className="stage" ref={frameRef}>
@@ -126,7 +137,7 @@ export function Player({ sign, speed: startSpeed = "medium", label }: {
         {!shown && !error && <p className="stage-message" role="status">Loading the signer…</p>}
         {error && <p className="stage-message" role="alert">{error}</p>}
       </div>
-      <div className="player-controls">
+      {controls && <div className="player-controls">
         <div className="segmented" role="group" aria-label="Camera view">
           {VIEWS.map((v) => (
             <button key={v.id} type="button" aria-pressed={view === v.id} disabled={!shown}
@@ -146,7 +157,7 @@ export function Player({ sign, speed: startSpeed = "medium", label }: {
               onClick={() => setSpeed(s.id)}>{s.label}</button>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

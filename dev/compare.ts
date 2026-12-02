@@ -42,7 +42,7 @@ async function run() {
     stage.setView(view, false);
     for (let c = 0; c < COLUMNS; c++) {
       const t = sign.tracked[0] + ((sign.tracked[1] - sign.tracked[0]) * (c + 0.5)) / COLUMNS;
-      stage.show(t);
+      stage.show(0, t);
       stage.render();
       ctx.drawImage(canvas, c * W, row * H);
     }

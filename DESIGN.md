@@ -62,6 +62,10 @@ and the side cards use a 28px radius; buttons are pills or circles.
 - The main interface movement is the camera moving between views (550 ms). It
   jumps straight there when reduced motion is on. Buttons give brief press feedback.
 - The current beat changes instantly, because a transition would look late.
+- **One reward moment.** When a "Make it stick" session finishes, the word just
+  practised gathers out of dots over a dimmed stage, and the learner's hand
+  (mouse or finger) scatters it (`src/DotWord.tsx`). It is the only decorative
+  motion on the site. With reduced motion on, the word appears still.
 
 ## Camera
 

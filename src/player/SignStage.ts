@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { poseSign, type BodySurface, type PosedFrame } from "./handPose";
+import { poseSign, type BodySurface } from "./handPose";
+import { ease, sample, smooth, type Track } from "./motion";
 import { Signer } from "./signer";
 import { bodySurface } from "./surface";
 import type { SignData, SignFrame } from "./types";
@@ -9,10 +10,17 @@ import type { SignData, SignFrame } from "./types";
 export type ViewName = "front" | "side" | "mine";
 
 const TARGET = new THREE.Vector3(0, -0.36, 0.15);
-const TRAIL_STEP = 1 / 30; // one stitch per 1/30 s, so wider gaps mean faster movement
-const TRAIL_MAX = 90;
 
-const fallbackHead = new THREE.Quaternion();
+// One loop: the hand rises from rest, signs, holds the last shape, lowers and
+// pauses. Only the signing part changes with the speed.
+const RISE = 0.7;
+const HOLD = 0.6;
+const LOWER = 0.7;
+const PAUSE = 0.5;
+
+const PATH_COLOUR = "#1b2257"; // indigo: stands out on the pink shirt and the turquoise stage
+const PATH_SEGMENTS = 120;
+const PATH_SIDES = 8;
 
 function headTurn(head: SignFrame["head"]): THREE.Quaternion | null {
   if (!head) return null;
@@ -20,14 +28,14 @@ function headTurn(head: SignFrame["head"]): THREE.Quaternion | null {
   return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 }
 
-/** The two samples either side of `t`, and how far between them it is. */
-function bracket<T extends { t: number }>(list: T[], t: number): [T, T, number] {
-  let i = list.findIndex((f) => f.t >= t);
-  if (i < 0) i = list.length - 1;
-  const b = list[i];
-  const a = list[Math.max(0, i - 1)];
-  const k = b.t > a.t ? THREE.MathUtils.clamp((t - a.t) / (b.t - a.t), 0, 1) : 0;
-  return [a, b, k];
+/** A hand row holds the wrist (3), 21 joints (63) and the tracked elbow (3, NaN when unseen). */
+function handPose(row: number[]) {
+  const vec = (n: number) => new THREE.Vector3(row[n], row[n + 1], row[n + 2]);
+  return {
+    wrist: vec(0),
+    joints: Array.from({ length: 21 }, (_, k) => vec(3 + k * 3)),
+    elbow: Number.isNaN(row[66]) ? null : vec(66),
+  };
 }
 
 /** Draws the signer. It shows whatever time it is given; the app owns playback. */
@@ -41,20 +49,20 @@ export class SignStage {
   private scene = new THREE.Scene();
   private signer!: Signer;
   private surface!: BodySurface;
-  private trail: THREE.InstancedMesh;
-  private trailPath: THREE.Vector3[] = [];
-  private trailOn = false; // off until the learner asks for it
-  private posed: PosedFrame[] = [];
   private sign: SignData | null = null;
-  private headFrames: { t: number; q: THREE.Quaternion }[] = [];
-  private faceFrames: { t: number; v: number[] }[] = [];
+  private hand: Track | null = null;
+  private head: Track | null = null;
+  private face: Track | null = null;
+  private restArm: THREE.Quaternion[] = [];
+  private path = new THREE.Group();
+  private pathDrawn: THREE.Mesh | null = null;
   private view: ViewName = "front";
   private flight: { from: THREE.Vector3; to: THREE.Vector3; start: number; ms: number } | null = null;
   private dirty = true;
   private raf = 0;
   private time = 0;
 
-  constructor(canvas: HTMLCanvasElement, trailColour = "#ff4f8b") {
+  constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
@@ -77,12 +85,8 @@ export class SignStage {
     });
 
     this.addLights();
-    const stitch = new THREE.CapsuleGeometry(0.016, 0.05, 4, 8);
-    this.trail = new THREE.InstancedMesh(
-      stitch, new THREE.MeshStandardMaterial({ color: trailColour, roughness: 0.8 }), TRAIL_MAX);
-    this.trail.frustumCulled = false;
-    this.trail.count = 0;
-    this.scene.add(this.trail);
+    this.path.visible = false; // off until the learner asks for it
+    this.scene.add(this.path);
     this.setView("front", false);
   }
 
@@ -117,7 +121,17 @@ export class SignStage {
 
   setSign(sign: SignData) {
     this.sign = sign;
-    this.posed = poseSign(sign, this.surface).filter((p) => p.t >= sign.tracked[0] && p.t <= sign.tracked[1]);
+    const [start, end] = sign.tracked;
+    const posed = poseSign(sign, this.surface).filter((p) => p.t >= start && p.t <= end);
+    // Tracking jitters from frame to frame, so every track is smoothed first.
+    this.hand = posed.length === 0 ? null : smooth({
+      t: posed.map((p) => p.t),
+      rows: posed.map((p) => [
+        ...p.position.toArray(),
+        ...p.joints.flatMap((v) => v.toArray()),
+        ...(p.elbow ? p.elbow.toArray() : [NaN, NaN, NaN]),
+      ]),
+    }, 1.2);
 
     // Head turns are measured from the clip's middle pose, which removes the
     // tilt caused by holding a phone low.
@@ -125,76 +139,120 @@ export class SignStage {
       const q = headTurn(f.head);
       return q ? [{ t: f.t, q }] : [];
     });
-    const middle = turns[Math.floor(turns.length / 2)]?.q ?? fallbackHead;
-    const undo = middle.clone().invert();
-    this.headFrames = turns.map(({ t, q }) => ({ t, q: q.multiply(undo) }));
-    this.faceFrames = sign.frames.flatMap((f) => (f.face ? [{ t: f.t, v: f.face }] : []));
+    const undo = (turns[Math.floor(turns.length / 2)]?.q ?? new THREE.Quaternion()).clone().invert();
+    let previous = new THREE.Quaternion();
+    const headRows = turns.map(({ q }) => {
+      q.multiply(undo);
+      if (q.dot(previous) < 0) q.set(-q.x, -q.y, -q.z, -q.w); // the same turn, written nearer the last
+      previous = q;
+      return q.toArray() as number[];
+    });
+    this.head = turns.length === 0 ? null : smooth({ t: turns.map((x) => x.t), rows: headRows }, 2);
+    const faces = sign.frames.filter((f) => f.face);
+    this.face = faces.length === 0 ? null
+      : smooth({ t: faces.map((f) => f.t), rows: faces.map((f) => f.face!) }, 2);
+
     this.signer.relax(sign.hand === "right" ? "left" : "right");
-    this.signer.turnHead(new THREE.Quaternion());
-    this.buildTrail();
-    this.show(sign.tracked[0]);
+    this.signer.relax(sign.hand);
+    this.restArm = this.signer.armPose(sign.hand);
+    this.buildPath();
+    this.show(start);
   }
 
-  /** Show the sign at `t` seconds. Times outside the tracked part are clamped. */
-  show(t: number) {
-    const sign = this.sign;
-    if (!sign || this.posed.length === 0) return;
-    this.time = THREE.MathUtils.clamp(t, sign.tracked[0], sign.tracked[1]);
-    const [a, b, k] = bracket(this.posed, this.time);
-    this.signer.reach(sign.hand, {
-      wrist: a.position.clone().lerp(b.position, k),
-      joints: a.joints.map((j, i) => j.clone().lerp(b.joints[i], k)),
-      elbow: a.elbow && b.elbow ? a.elbow.clone().lerp(b.elbow, k) : null,
-    });
+  /** How long one loop takes at this speed (1 = as recorded), in seconds. */
+  loopSeconds(speed: number) {
+    if (!this.sign) return 1;
+    const [start, end] = this.sign.tracked;
+    return RISE + (end - start) / speed + HOLD + LOWER + PAUSE;
+  }
 
-    if (this.headFrames.length > 0) {
-      const [h0, h1, hk] = bracket(this.headFrames, this.time);
-      this.signer.turnHead(new THREE.Quaternion().slerpQuaternions(h0.q, h1.q, hk));
+  /** Show the loop `at` seconds in: rise from rest, sign, hold, lower, pause. */
+  showLoop(at: number, speed: number) {
+    if (!this.sign) return;
+    const [start, end] = this.sign.tracked;
+    const signing = (end - start) / speed;
+    let s = at;
+    if (s < RISE) return this.show(start, ease(s / RISE));
+    if ((s -= RISE) < signing) return this.show(start + s * speed);
+    if ((s -= signing) < HOLD) return this.show(end);
+    if ((s -= HOLD) < LOWER) return this.show(end, 1 - ease(s / LOWER));
+    this.show(end, 0);
+  }
+
+  /**
+   * Show the sign at `t` seconds. `weight` blends from the resting pose (0) to
+   * the sign (1). Times outside the tracked part are clamped.
+   */
+  show(t: number, weight = 1) {
+    const sign = this.sign;
+    if (!sign || !this.hand) return;
+    this.time = THREE.MathUtils.clamp(t, sign.tracked[0], sign.tracked[1]);
+    this.signer.reach(sign.hand, handPose(sample(this.hand, this.time)));
+    if (weight < 1) {
+      this.signer.blendArm(sign.hand, this.restArm, this.signer.armPose(sign.hand), weight);
     }
-    if (this.faceFrames.length > 0) {
-      const [f0, f1, fk] = bracket(this.faceFrames, this.time);
-      this.signer.setFace(sign.faceShapes, f0.v.map((v, i) => v + (f1.v[i] - v) * fk));
+
+    const turn = new THREE.Quaternion();
+    if (this.head) turn.fromArray(sample(this.head, this.time)).normalize();
+    this.signer.turnHead(new THREE.Quaternion().slerp(turn, weight));
+    if (this.face) {
+      this.signer.setFace(sign.faceShapes, sample(this.face, this.time).map((v) => v * weight));
     }
-    this.drawTrail();
+    this.drawPath();
     this.dirty = true;
   }
 
-  // ---------------------------------------------------------------- trail
+  // ---------------------------------------------------------------- path
 
-  private buildTrail() {
-    this.trailPath = [];
-    if (!this.sign || this.posed.length === 0) return;
+  /**
+   * The hand's path as a smooth line: faint for the whole sign, solid for the
+   * part already signed, with a dot where it starts and an arrow where it ends.
+   */
+  private buildPath() {
+    for (const child of [...this.path.children]) {
+      this.path.remove(child);
+      const mesh = child as THREE.Mesh;
+      mesh.geometry.dispose();
+      (mesh.material as THREE.Material).dispose();
+    }
+    this.pathDrawn = null;
+    const hand = this.hand;
+    if (!this.sign || !hand) return;
+
+    // The middle of the palm follows the hand without the fingers' movement.
     const [start, end] = this.sign.tracked;
-    for (let t = start; t <= end && this.trailPath.length < TRAIL_MAX; t += TRAIL_STEP) {
-      const [a, b, k] = bracket(this.posed, t);
-      // Joint 9, the middle knuckle, follows the hand without finger movement.
-      this.trailPath.push(a.joints[9].clone().lerp(b.joints[9], k));
-    }
+    const points = Array.from({ length: 40 }, (_, n) => {
+      const j = handPose(sample(hand, start + ((end - start) * n) / 39)).joints;
+      return j[0].clone().add(j[9]).multiplyScalar(0.5);
+    });
+    const curve = new THREE.CatmullRomCurve3(points, false, "centripetal");
+    const material = (opacity: number) => new THREE.MeshBasicMaterial({
+      color: PATH_COLOUR, transparent: true, opacity, depthTest: false, depthWrite: false });
+
+    const ghost = new THREE.Mesh(new THREE.TubeGeometry(curve, PATH_SEGMENTS, 0.016, PATH_SIDES), material(0.35));
+    const drawn = new THREE.Mesh(new THREE.TubeGeometry(curve, PATH_SEGMENTS, 0.03, PATH_SIDES), material(0.95));
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), material(1));
+    dot.position.copy(points[0]);
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.15, 16), material(1));
+    arrow.position.copy(curve.getPoint(1));
+    arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(1));
+    // Drawn over everything, so the hand never hides its own path.
+    for (const [n, m] of [ghost, drawn, dot, arrow].entries()) m.renderOrder = 10 + n;
+    this.path.add(ghost, drawn, dot, arrow);
+    this.pathDrawn = drawn;
+    this.drawPath();
   }
 
-  private drawTrail() {
-    const start = this.sign?.tracked[0] ?? 0;
-    const shown = this.trailOn
-      ? Math.min(this.trailPath.length, Math.floor((this.time - start) / TRAIL_STEP) + 1)
-      : 0;
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const up = new THREE.Vector3(0, 1, 0);
-    const one = new THREE.Vector3(1, 1, 1);
-    for (let i = 0; i < shown; i++) {
-      const before = this.trailPath[Math.max(0, i - 1)];
-      const after = this.trailPath[Math.min(this.trailPath.length - 1, i + 1)];
-      const dir = after.clone().sub(before);
-      if (dir.lengthSq() > 1e-8) q.setFromUnitVectors(up, dir.normalize());
-      this.trail.setMatrixAt(i, m.compose(this.trailPath[i], q, one));
-    }
-    this.trail.count = shown;
-    this.trail.instanceMatrix.needsUpdate = true;
+  private drawPath() {
+    if (!this.sign || !this.pathDrawn) return;
+    const [start, end] = this.sign.tracked;
+    const done = end > start ? (this.time - start) / (end - start) : 1;
+    // A tube is drawn segment by segment, 6 indices for each side.
+    this.pathDrawn.geometry.setDrawRange(0, Math.round(done * PATH_SEGMENTS) * PATH_SIDES * 6);
   }
 
-  setTrail(on: boolean) {
-    this.trailOn = on;
-    this.drawTrail();
+  setPath(on: boolean) {
+    this.path.visible = on;
     this.dirty = true;
   }
 
@@ -232,17 +290,6 @@ export class SignStage {
     const max = middle + range;
     this.controls.minAzimuthAngle = on ? middle - range : -Infinity;
     this.controls.maxAzimuthAngle = !on ? Infinity : max > Math.PI ? max - 2 * Math.PI : max;
-  }
-
-  /** Turn the character a little: the button version of dragging. */
-  nudge(direction: -1 | 1) {
-    if (this.flight) return;
-    const at = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(TARGET));
-    at.theta += direction * 0.26;
-    this.camera.position.setFromSpherical(at).add(TARGET);
-    this.controls.update();
-    this.dirty = true;
-    this.onOrbit?.();
   }
 
   private distance() {
@@ -305,9 +352,10 @@ export class SignStage {
     cancelAnimationFrame(this.raf);
     this.controls.dispose();
     this.scene.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      o.geometry.dispose();
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.dispose();
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) m.dispose();
     });
     this.renderer.dispose();
   }

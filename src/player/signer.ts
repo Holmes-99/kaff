@@ -167,6 +167,22 @@ export class Signer {
     });
   }
 
+  /** The arm's current bone rotations, to blend between later. */
+  armPose(side: Side): THREE.Quaternion[] {
+    return this.armJoints(side).map((j) => j.bone.quaternion.clone());
+  }
+
+  /** Put the arm part way between two saved poses (0 = `from`, 1 = `to`). */
+  blendArm(side: Side, from: THREE.Quaternion[], to: THREE.Quaternion[], k: number) {
+    this.armJoints(side).forEach((j, i) => j.bone.quaternion.slerpQuaternions(from[i], to[i], k));
+    this.arms[side].shoulder.bone.updateMatrixWorld(true);
+  }
+
+  private armJoints(side: Side): Joint[] {
+    const arm = this.arms[side];
+    return [arm.shoulder, arm.elbow, arm.hand, ...arm.fingers.flat()];
+  }
+
   private solveElbow(arm: Arm, s: THREE.Vector3, wrist: THREE.Vector3, seen: THREE.Vector3 | null) {
     const line = wrist.clone().sub(s);
     const length = Math.max(1e-4, line.length());

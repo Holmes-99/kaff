@@ -1,18 +1,20 @@
 import { useEffect, useState } from "react";
-import { currentLesson, LESSONS, readDone, saveDone, unlockedSigns } from "./course";
+import { currentLesson, LESSONS, readDone, saveDone, unlockedPhrases, unlockedSigns } from "./course";
+import { Home } from "./Home";
 import { Lesson } from "./Lesson";
 import { Path } from "./Path";
 import type { SignInfo } from "./player/types";
 import { Practice } from "./Practice";
 import { loadIndex } from "./signs";
 
-type Route = { page: "path" } | { page: "lesson"; id: string } | { page: "practice"; sign: string | null };
+type Route = { page: "home" } | { page: "path" } | { page: "lesson"; id: string } | { page: "practice"; sign: string | null };
 
 function readRoute(): Route {
   const [page, id] = location.hash.replace(/^#\/?/, "").split("/");
   if (page === "lesson" && id) return { page: "lesson", id };
   if (page === "practice") return { page: "practice", sign: id ?? null };
-  return { page: "path" };
+  if (page === "learn") return { page: "path" };
+  return { page: "home" };
 }
 
 const go = (hash: string) => { location.hash = hash; };
@@ -43,34 +45,43 @@ export function App() {
     const next = done.includes(lesson.id) ? done : [...done, lesson.id];
     setDone(next);
     saveDone(next);
-    go("/");
+    go("/learn");
   };
 
   const inLesson = route.page === "lesson" && reachable;
   return (
-    <div className="app" data-page={inLesson ? "lesson" : route.page}>
-      {!inLesson && (
+    <div className="app" data-page={inLesson ? "lesson" : route.page === "lesson" ? "locked" : route.page}>
+      {!inLesson && (<>
+        <a className="skip" href="#/" onClick={(e) => {
+          // Hash links route pages here, so the skip link moves focus itself.
+          e.preventDefault();
+          const main = document.querySelector("main");
+          main?.setAttribute("tabindex", "-1");
+          main?.focus();
+        }}>Skip to content</a>
         <header className="bar">
           <a className="brand" href="#/">Kaff <span lang="ar" dir="rtl">كفّ</span></a>
           <nav aria-label="Main">
-            <a href="#/" aria-current={route.page === "path" ? "page" : undefined}>Lessons</a>
+            <a href="#/" aria-current={route.page === "home" ? "page" : undefined}>Home</a>
+            <a href="#/learn" aria-current={route.page === "path" ? "page" : undefined}>Lessons</a>
             <a href="#/practice" aria-current={route.page === "practice" ? "page" : undefined}>Practice</a>
           </nav>
         </header>
-      )}
+      </>)}
 
       {error && <p className="page-message" role="alert">{error}</p>}
       {!error && !index && <p className="page-message" role="status">Loading…</p>}
 
+      {index && route.page === "home" && <Home done={done} index={index} />}
       {index && route.page === "path" && (
         <Path done={done} index={index} onStart={(id) => go(`/lesson/${id}`)} />
       )}
       {index && route.page === "lesson" && (reachable
         ? <Lesson key={lesson!.id} lesson={lesson!} index={index}
-          learned={unlockedSigns(done)} onFinish={finish} onClose={() => go("/")} />
-        : <p className="page-message">Finish the lessons before this one first. <a href="#/">Back to lessons</a></p>)}
+          learned={[...unlockedSigns(done), ...unlockedPhrases(done).map((p) => p.id)]} onFinish={finish} onClose={() => go("/learn")} />
+        : <p className="page-message">Finish the lessons before this one first. <a href="#/learn">Back to lessons</a></p>)}
       {index && route.page === "practice" && (
-        <Practice unlocked={unlockedSigns(done)} index={index} openId={route.sign}
+        <Practice unlocked={unlockedSigns(done)} phrases={unlockedPhrases(done)} index={index} openId={route.sign}
           onOpen={(id) => go(id ? `/practice/${id}` : "/practice")} />
       )}
 
@@ -79,6 +90,11 @@ export function App() {
           <p>Kaff teaches American Sign Language with a 3D signer moved by recordings of real
             signers. No sign has been checked by a fluent Deaf signer yet, so use it alongside
             a teacher.</p>
+          <p>Signs from <a href="https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html">PopSign v1.0</a> by
+            Georgia Tech (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Signer
+            from <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a> (MIT).
+            Fonts Lemonada and Readex Pro (SIL OFL).</p>
+          <p>Privacy: Kaff has no accounts and no tracking. Your progress stays in this browser.</p>
         </footer>
       )}
     </div>

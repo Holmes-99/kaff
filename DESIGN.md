@@ -41,6 +41,19 @@ Both fonts are bundled with the site and support Arabic.
 - Use logical CSS properties so right-to-left text works.
 - Controls are at least 44px tall. Use space to separate sections, not cards.
 
+## Surfaces (clay)
+
+Panels and controls look pressed out of soft clay: a light edge on top, a shaded
+edge below and a soft drop shadow (`--clay-*` in `src/styles.css`). The player
+and the side cards use a 28px radius; buttons are pills or circles.
+
+- Use the shadow that matches the surface colour. Don't invent new ones.
+- Pressed controls sink (`--clay-pressed`). The search field is a sunken well.
+- Only the player, the two side cards and active controls get clay. Plain text
+  and unselected options stay flat, so the raised things are the ones that matter.
+- Clay is shape only. The colours stay the weaving palette above, and contrast
+  rules still apply.
+
 ## Motion
 
 - Every sign position is calculated from the clock. Never add easing to a sign.

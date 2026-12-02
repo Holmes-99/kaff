@@ -13,7 +13,7 @@ type Playing = { kind: "sign"; from: number; startedAt: number } | { kind: "beat
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "explore", label: "Explore", hint: "Play the sign, then drag the signer to see it from another angle." },
   { id: "slow", label: "Try it slowly", hint: "The sign repeats, so both your hands are free. Copy it as you watch." },
-  { id: "beat", label: "To a beat", hint: "Watch for one bar, then sign for one bar. The beat tells you when to start. The sign always plays at its recorded speed." },
+  { id: "beat", label: "Make it stick", hint: "Rhythm helps signs stay in your memory. Watch for one bar, then copy the sign for one bar. The beat tells you when to start. The sign always plays at its recorded speed." },
 ];
 const VIEWS: { id: ViewName; label: string }[] = [
   { id: "front", label: "Front" },
@@ -235,7 +235,7 @@ export function App() {
     <div className="app">
       <header className="bar">
         <p className="brand">Kaff <span lang="ar" dir="rtl">كفّ</span></p>
-        <p className="bar-note">American Sign Language</p>
+        <p className="bar-note">Learn American Sign Language</p>
       </header>
 
       <main className="work">

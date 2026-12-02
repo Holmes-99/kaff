@@ -13,6 +13,17 @@
   --display: "Lemonada Variable", "Readex Pro Variable", sans-serif;
   --text: "Readex Pro Variable", "Segoe UI", sans-serif;
   --radius: 12px;
+
+  /* Clay: a soft light edge on top, a shaded edge below and a drop shadow, so
+     surfaces look pressed out of the same material. Pressed controls sink. */
+  --clay-radius: 28px;
+  --clay-indigo: inset 2px 3px 0 rgb(255 255 255 / 0.1), inset -4px -6px 10px rgb(6 8 34 / 0.5), 0 12px 26px rgb(5 7 28 / 0.45);
+  --clay-turquoise: inset 3px 4px 0 rgb(255 255 255 / 0.28), inset -6px -8px 16px rgb(4 52 50 / 0.35), 0 14px 30px rgb(5 7 28 / 0.5);
+  --clay-deep: inset 2px 3px 0 rgb(255 255 255 / 0.18), inset -3px -4px 8px rgb(0 0 0 / 0.45), 0 6px 14px rgb(4 40 44 / 0.4);
+  --clay-fuchsia: inset 2px 3px 0 rgb(255 255 255 / 0.32), inset -4px -6px 10px rgb(96 0 44 / 0.5), 0 10px 22px rgb(5 7 28 / 0.5);
+  --clay-cotton: inset 2px 3px 0 rgb(255 255 255 / 0.9), inset -3px -4px 8px rgb(60 66 130 / 0.3), 0 6px 14px rgb(5 7 28 / 0.4);
+  --clay-pressed: inset 3px 5px 10px rgb(0 0 0 / 0.35), 0 1px 2px rgb(5 7 28 / 0.3);
+  --clay-well: inset 3px 5px 10px rgb(4 6 26 / 0.6), inset -1px -2px 0 rgb(255 255 255 / 0.06);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   color-scheme: dark;
@@ -46,9 +57,10 @@ button {
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-  transition: background-color 140ms ease, transform 120ms var(--ease-out);
+  transition: background-color 140ms ease, box-shadow 120ms var(--ease-out), transform 120ms var(--ease-out);
 }
 button:active:not(:disabled) { transform: scale(0.97); }
+.play:active:not(:disabled), .turn button:active, [aria-pressed="true"]:active { box-shadow: var(--clay-pressed); }
 button:disabled { cursor: default; opacity: 0.55; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .player-top :focus-visible, .stage :focus-visible { outline-color: var(--turquoise-deep); }
@@ -81,13 +93,17 @@ button:disabled { cursor: default; opacity: 0.55; }
 .brand span { margin-inline-start: 0.35rem; color: var(--fuchsia-light); }
 .bar-note { color: var(--cotton-dim); font-size: 0.875rem; }
 
-.work { display: grid; grid-template-columns: minmax(0, 1fr); }
+.work { display: grid; grid-template-columns: minmax(0, 1fr); padding-inline: 0.75rem; }
 
 .player {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: hidden;
+  border: 1px solid transparent; /* shows as an outline in forced colours */
+  border-radius: var(--clay-radius);
   background: var(--turquoise);
   color: var(--turquoise-deep);
+  box-shadow: var(--clay-turquoise);
 }
 .player-top {
   display: flex;
@@ -132,6 +148,7 @@ button:disabled { cursor: default; opacity: 0.55; }
   border-radius: 50%;
   background: var(--turquoise-deep);
   color: #fff;
+  box-shadow: var(--clay-deep);
 }
 .depth-note {
   grid-column: 1 / -1;
@@ -158,11 +175,20 @@ button:disabled { cursor: default; opacity: 0.55; }
   border-radius: 999px;
   background: var(--fuchsia);
   color: #fff;
+  box-shadow: var(--clay-fuchsia);
   font-size: 1.0625rem;
   font-weight: 600;
 }
 
-.side { display: grid; align-content: start; gap: 2rem; padding: 1.25rem 1.25rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
+.side { display: grid; align-content: start; gap: 1.25rem; padding: 1.25rem 0 calc(2rem + env(safe-area-inset-bottom, 0px)); }
+.lesson, .picker {
+  padding: 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--clay-radius);
+  background: var(--indigo-raised);
+  box-shadow: var(--clay-indigo);
+}
+.about { padding-inline: 0.5rem; }
 
 /* ---------------------------------------------------------------- timeline */
 
@@ -219,9 +245,10 @@ button:disabled { cursor: default; opacity: 0.55; }
   align-items: center;
   column-gap: 0.75rem;
   padding: 0.5rem 1rem;
-  border-radius: var(--radius);
+  border-radius: 20px;
   background: var(--turquoise-deep);
   color: #fff;
+  box-shadow: var(--clay-deep);
 }
 .cue[data-phase="turn"] { background: var(--fuchsia-deep); }
 .cue strong { font-size: 1.125rem; font-weight: 600; }
@@ -239,9 +266,9 @@ button:disabled { cursor: default; opacity: 0.55; }
   font-size: 0.9375rem;
   font-weight: 500;
 }
-.segmented button[aria-pressed="true"] { background: var(--cotton); color: var(--indigo); }
+.segmented button[aria-pressed="true"] { background: var(--cotton); color: var(--indigo); box-shadow: var(--clay-cotton); }
 .on-stage { margin-inline: -0.5rem; }
-.on-stage button[aria-pressed="true"] { background: var(--turquoise-deep); color: #fff; }
+.on-stage button[aria-pressed="true"] { background: var(--turquoise-deep); color: #fff; box-shadow: var(--clay-deep); }
 
 .lesson { display: grid; gap: 1rem; justify-items: start; }
 .steps { inline-size: 100%; gap: 0; border-block-end: 2px dashed var(--indigo-line); }
@@ -285,8 +312,9 @@ button:disabled { cursor: default; opacity: 0.55; }
   min-block-size: 3rem;
   padding-inline: 1rem;
   border: 1px solid #7a82c8;
-  border-radius: var(--radius);
-  background: transparent;
+  border-radius: 999px;
+  background: var(--indigo);
+  box-shadow: var(--clay-well);
 }
 .search input::placeholder { color: var(--cotton-dim); opacity: 1; }
 .group { display: grid; gap: 0.25rem; }
@@ -302,12 +330,12 @@ button:disabled { cursor: default; opacity: 0.55; }
   justify-content: space-between;
   gap: 0 0.5rem;
   padding: 0.25rem 0.6rem;
-  border-radius: 8px;
+  border-radius: 14px;
   background: none;
   text-align: start;
   font-weight: 500;
 }
-.signs button[aria-current="true"] { background: var(--cotton); color: var(--indigo); font-weight: 600; }
+.signs button[aria-current="true"] { background: var(--cotton); color: var(--indigo); box-shadow: var(--clay-cotton); font-weight: 600; }
 .sewn { display: inline-flex; gap: 3px; }
 .sewn i { inline-size: 4px; block-size: 14px; border-radius: 4px; background: var(--fuchsia-light); transform: rotate(18deg); }
 .signs [aria-current="true"] .sewn i { background: var(--fuchsia); }
@@ -322,7 +350,7 @@ button:disabled { cursor: default; opacity: 0.55; }
 @media (hover: hover) and (pointer: fine) {
   .play:hover:not(:disabled) { background: var(--fuchsia-deep); }
   .side .segmented button:hover:not([aria-pressed="true"]),
-  .signs button:hover:not([aria-current="true"]) { background: var(--indigo-raised); }
+  .signs button:hover:not([aria-current="true"]) { background: #343c85; }
   .on-stage button:hover:not([aria-pressed="true"]) { background: #57b9aa; }
   .steps button:hover { color: #fff; }
 }
@@ -331,11 +359,12 @@ button:disabled { cursor: default; opacity: 0.55; }
 
 @media (min-width: 60rem) {
   .work { grid-template-columns: minmax(0, 1fr) 25rem; }
-  .player { position: sticky; inset-block-start: 0; block-size: calc(100dvh - 3.5rem); min-block-size: 34rem; }
+  .work { gap: 1.25rem; padding-inline: 1.25rem; }
+  .player { position: sticky; inset-block-start: 0.75rem; block-size: calc(100dvh - 4.75rem); min-block-size: 34rem; }
   .stage { block-size: auto; min-block-size: 0; }
   .player-top, .deck { padding-inline: 2rem; }
   .deck { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.75rem 2rem; }
-  .side { padding: 1.25rem 2rem 2rem; }
+  .side { padding: 0 0 2rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

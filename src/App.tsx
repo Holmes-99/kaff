@@ -5,6 +5,7 @@ import type { SignData, SignInfo } from "./player/types";
 import {
   byGroup, characterUrl, findSigns, loadIndex, loadSign, readSessions, saveSessions, type Sessions,
 } from "./signs";
+import { DotWord } from "./DotWord";
 import { Timeline } from "./Timeline";
 
 type Mode = "explore" | "slow" | "beat";
@@ -255,6 +256,7 @@ export function App() {
               aria-label={sign ? `3D signer showing ${sign.label}` : "3D signer"} />
             {!ready && !error && <p className="stage-message" role="status">Loading the signer…</p>}
             {error && <p className="stage-message" role="alert">{error}</p>}
+            {mode === "beat" && beat?.phase === "done" && sign && <DotWord word={sign.label} />}
             {mode === "beat" && beat && <BeatCue beat={beat} />}
             <div className="turn">
               <button type="button" disabled={!ready} aria-label="Turn the view left"

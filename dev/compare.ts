@@ -20,7 +20,7 @@ async function json<T>(url: string): Promise<T> {
 async function run() {
   const canvas = document.querySelector<HTMLCanvasElement>("#stage")!;
   const stage = new SignStage(canvas);
-  await stage.load("/character.glb");
+  await stage.load("/signer.glb");
   stage.renderer.setPixelRatio(1);
   stage.resize(W, H);
 

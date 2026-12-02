@@ -30,7 +30,7 @@ export function restJoints(side: Side): Vector3[] {
 }
 
 /** Orientation of the palm, worked out the same way for resting and tracked hands. */
-function palmTurn(p: Vector3[]): Quaternion {
+export function palmTurn(p: Vector3[]): Quaternion {
   const up = new Vector3().add(p[5]).add(p[9]).add(p[13]).add(p[17])
     .multiplyScalar(0.25).sub(p[0]).normalize();
   const across = p[5].clone().sub(p[17]);
@@ -66,24 +66,9 @@ function poseHand(shape: Vec3[], restPts: Vector3[], restPalm: Quaternion) {
   return { turns, joints };
 }
 
-/** Simple shapes that match the character, used to keep hand joints outside it. */
-const SOLIDS: { c: Vec3; r: Vec3 }[] = [
-  { c: [0, 0.13, -0.1], r: [0.435, 0.56, 0.5] },
-  { c: [0, -0.15, 0.015], r: [0.35, 0.365, 0.345] },
-  { c: [0, -0.06, 0.4], r: [0.06, 0.09, 0.08] },
-  { c: [0, -0.96, -0.13], r: [0.38, 0.26, 0.29] },
-  { c: [0, -1.45, -0.14], r: [0.66, 0.68, 0.36] },
-];
-const FINGER_THICKNESS = 0.05;
-
-function frontSurface(x: number, y: number): number {
-  let z = -Infinity;
-  for (const { c, r } of SOLIDS) {
-    const k = 1 - ((x - c[0]) / r[0]) ** 2 - ((y - c[1]) / r[1]) ** 2;
-    if (k > 0) z = Math.max(z, c[2] + r[2] * Math.sqrt(k));
-  }
-  return z;
-}
+/** How far forward the signer's body is at (x, y); -Infinity where there is no body. */
+export type BodySurface = (x: number, y: number) => number;
+const FINGER_THICKNESS = 0.06; // half a finger, from the joint to the skin
 
 /**
  * Slide the hand to match the video. Signers' hands are nearer the phone, so they
@@ -113,7 +98,7 @@ function roughDepth(wrist: PosePoint, a: PosePoint, b: PosePoint): number {
   return 0.42 + 1.8 * (Math.min(0.45, Math.max(0.15, reach)) - 0.28);
 }
 
-export function poseSign(sign: SignData): PosedFrame[] {
+export function poseSign(sign: SignData, frontSurface: BodySurface): PosedFrame[] {
   const restPts = restJoints(sign.hand);
   const restPalm = palmTurn(restPts);
   const suffix = sign.hand === "left" ? "L" : "R";

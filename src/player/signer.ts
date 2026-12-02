@@ -1,0 +1,255 @@
+import * as THREE from "three";
+import { FINGERS, FINGER_NAMES, palmTurn, restJoints } from "./handPose";
+import rest from "./hand-rest.json";
+import type { Side } from "./types";
+
+// The signer is a Microsoft Rocketbox avatar (MIT licence), prepared by
+// tools/build_signer.py. Its skeleton uses 3ds Max Biped names.
+
+const v = () => new THREE.Vector3();
+const q = () => new THREE.Quaternion();
+
+/** World rotation that takes `fromA` to `toA` and turns `fromB` as close as possible to `toB`. */
+function alignPair(fromA: THREE.Vector3, fromB: THREE.Vector3, toA: THREE.Vector3, toB: THREE.Vector3) {
+  const basis = (a: THREE.Vector3, b: THREE.Vector3) => {
+    const x = a.clone().normalize();
+    const z = x.clone().cross(b).normalize();
+    const y = z.clone().cross(x);
+    return new THREE.Matrix4().makeBasis(x, y, z);
+  };
+  const m = basis(toA, toB).multiply(basis(fromA, fromB).invert());
+  return q().setFromRotationMatrix(m);
+}
+
+interface Joint {
+  bone: THREE.Bone;
+  restWorld: THREE.Quaternion;
+  restLocal: THREE.Quaternion;
+  /** Direction the bone points at rest, towards its child (world). */
+  restDir: THREE.Vector3;
+}
+
+interface Arm {
+  shoulder: Joint;
+  elbow: Joint;
+  hand: Joint;
+  /** Three bones per finger, in FINGER_NAMES order. */
+  fingers: Joint[][];
+  upper: number;
+  forearm: number;
+  restPalm: THREE.Quaternion;
+  out: number;
+}
+
+export interface HandPose {
+  /** Where the wrist is, in player units. */
+  wrist: THREE.Vector3;
+  /** All 21 hand joints, in player units. Only their directions are used. */
+  joints: THREE.Vector3[];
+  /** Tracked elbow in the picture (x and y), used to choose which way the arm bends. */
+  elbow: THREE.Vector3 | null;
+}
+
+export class Signer {
+  readonly root = new THREE.Group();
+  readonly meshes: THREE.Mesh[] = [];
+  private arms: Record<Side, Arm>;
+  private head: Joint;
+  private neck: Joint;
+  private morphs: { mesh: THREE.Mesh; index: Map<string, number> }[] = [];
+
+  constructor(model: THREE.Object3D) {
+    // Put the avatar in player units: one face height, face centre at the origin.
+    const s = 1 / rest.faceHeight;
+    const [cx, cy, cz] = rest.faceCentre;
+    this.root.add(model);
+    this.root.scale.setScalar(s);
+    this.root.position.set(-cx * s, -cy * s, -cz * s);
+    this.root.updateMatrixWorld(true);
+
+    model.traverse((node) => {
+      const o = node as THREE.Mesh;
+      if (!o.isMesh) return;
+      o.castShadow = o.receiveShadow = true;
+      o.frustumCulled = false;
+      this.meshes.push(o);
+      if (o.morphTargetDictionary) {
+        this.morphs.push({ mesh: o, index: new Map(Object.entries(o.morphTargetDictionary)) });
+      }
+    });
+
+    const find = (name: string) => {
+      // GLTFLoader turns spaces in names into underscores.
+      const bone = model.getObjectByName(name.replace(/ /g, "_")) ?? model.getObjectByName(name);
+      if (!(bone as THREE.Bone | undefined)?.isBone) throw new Error(`The signer is missing "${name}".`);
+      return bone as THREE.Bone;
+    };
+    const joint = (name: string, child?: string): Joint => {
+      const bone = find(name);
+      const at = bone.getWorldPosition(v());
+      const restDir = child ? find(child).getWorldPosition(v()).sub(at).normalize() : v();
+      return { bone, restWorld: bone.getWorldQuaternion(q()), restLocal: bone.quaternion.clone(), restDir };
+    };
+
+    const arm = (side: Side): Arm => {
+      const p = side === "right" ? "Bip01 R" : "Bip01 L";
+      const shoulder = joint(`${p} UpperArm`, `${p} Forearm`);
+      const elbow = joint(`${p} Forearm`, `${p} Hand`);
+      const hand = joint(`${p} Hand`, `${p} Finger2`);
+      const fingers = FINGER_NAMES.map((_, f) => {
+        const names = [`${p} Finger${f}`, `${p} Finger${f}1`, `${p} Finger${f}2`];
+        return names.map((n, k) => {
+          const j = joint(n, names[k + 1]);
+          if (k === 2) {
+            // The last bone has no child: it carries on from the one before.
+            const before = find(names[1]).getWorldPosition(v());
+            j.restDir = j.bone.getWorldPosition(v()).sub(before).normalize();
+          }
+          return j;
+        });
+      });
+      const at = (j: Joint) => j.bone.getWorldPosition(v());
+      return {
+        shoulder, elbow, hand, fingers,
+        upper: at(shoulder).distanceTo(at(elbow)),
+        forearm: at(elbow).distanceTo(at(hand)),
+        restPalm: palmTurn(restJoints(side)),
+        out: side === "right" ? -1 : 1, // the signer's right is the viewer's left
+      };
+    };
+    this.arms = { right: arm("right"), left: arm("left") };
+    this.head = joint("Bip01 Head");
+    this.neck = joint("Bip01 Neck");
+  }
+
+  // ---------------------------------------------------------------- arms
+
+  /** Rest the arm by the signer's side, hand relaxed. */
+  relax(side: Side) {
+    const arm = this.arms[side];
+    const s = arm.shoulder.bone.getWorldPosition(v());
+    const wrist = s.clone().add(new THREE.Vector3(0.28 * arm.out, -(arm.upper + arm.forearm) * 0.96, 0.32));
+    const elbow = this.solveElbow(arm, s, wrist, null);
+    this.setArm(arm, s, elbow, wrist);
+    // The hand keeps its resting angle to the forearm, fingers relaxed.
+    const forearmTurn = this.world(arm.elbow).multiply(arm.elbow.restWorld.clone().invert());
+    this.setWorld(arm.hand, forearmTurn.multiply(arm.hand.restWorld));
+    for (const finger of arm.fingers) for (const j of finger) j.bone.quaternion.copy(j.restLocal);
+  }
+
+  /** Pose the arm so the hand matches a tracked frame. */
+  reach(side: Side, pose: HandPose) {
+    const arm = this.arms[side];
+    const s = arm.shoulder.bone.getWorldPosition(v());
+    let wrist = pose.wrist.clone();
+    // Bones can't stretch: if the recording reaches further, stop at full reach.
+    const span = (arm.upper + arm.forearm) * 0.999;
+    if (wrist.distanceTo(s) > span) wrist = s.clone().add(wrist.sub(s).setLength(span));
+    const elbow = this.solveElbow(arm, s, wrist, pose.elbow);
+
+    // The hand turns with the palm: palm frame now, against the palm frame at rest.
+    const turn = palmTurn(pose.joints).multiply(arm.restPalm.clone().invert());
+    const hand = turn.clone().multiply(arm.hand.restWorld);
+    this.setArm(arm, s, elbow, wrist, hand);
+    this.setWorld(arm.hand, hand);
+
+    // Each finger bone takes the shortest turn from where its parent left it.
+    FINGER_NAMES.forEach((name, f) => {
+      const ids = FINGERS[name];
+      let parentTurn = turn;
+      arm.fingers[f].forEach((j, k) => {
+        const want = pose.joints[ids[k + 1]].clone().sub(pose.joints[ids[k]]).normalize();
+        const have = j.restDir.clone().applyQuaternion(parentTurn);
+        const own = q().setFromUnitVectors(have, want).multiply(parentTurn);
+        this.setWorld(j, own.clone().multiply(j.restWorld));
+        parentTurn = own;
+      });
+    });
+  }
+
+  private solveElbow(arm: Arm, s: THREE.Vector3, wrist: THREE.Vector3, seen: THREE.Vector3 | null) {
+    const line = wrist.clone().sub(s);
+    const length = Math.max(1e-4, line.length());
+    const dir = line.clone().divideScalar(length);
+    const a = arm.upper;
+    const b = arm.forearm;
+    const along = (a * a - b * b + length * length) / (2 * length);
+    const bend = Math.sqrt(Math.max(0, a * a - along * along));
+    // Elbows hang down and a little out and back, unless the video shows otherwise.
+    const hint = s.clone().add(new THREE.Vector3(0.6 * arm.out, -1.2, -0.35));
+    if (seen) hint.lerp(new THREE.Vector3(seen.x, Math.min(seen.y, s.y - 0.3), hint.z), 0.6);
+    const pole = hint.sub(s);
+    pole.addScaledVector(dir, -pole.dot(dir));
+    if (pole.lengthSq() < 1e-8) pole.set(0, -1, 0);
+    return s.clone().addScaledVector(dir, along).addScaledVector(pole.normalize(), bend);
+  }
+
+  private setArm(arm: Arm, s: THREE.Vector3, elbow: THREE.Vector3, wrist: THREE.Vector3,
+    hand?: THREE.Quaternion) {
+    const upperDir = elbow.clone().sub(s);
+    const foreDir = wrist.clone().sub(elbow);
+    // The arm bends in the plane through shoulder, elbow and wrist.
+    let normal = upperDir.clone().cross(foreDir);
+    const restUpper = arm.shoulder.restDir;
+    const restFore = arm.elbow.restDir;
+    let restNormal = restUpper.clone().cross(restFore);
+    if (normal.lengthSq() < 1e-6 || restNormal.lengthSq() < 1e-6) {
+      normal = new THREE.Vector3(0, 0, 1).cross(upperDir);
+      restNormal = new THREE.Vector3(0, 0, 1).cross(restUpper);
+    }
+    const upper = alignPair(restUpper, restNormal, upperDir, normal);
+    this.setWorld(arm.shoulder, upper.clone().multiply(arm.shoulder.restWorld));
+
+    let fore = alignPair(restFore, restNormal, foreDir, normal);
+    if (hand) {
+      // Share the wrist's twist with the forearm, as a real forearm does, so the
+      // skin at the wrist doesn't wring.
+      // What the wrist still has to do after the forearm's turn, split into a
+      // swing and a twist about the forearm; the forearm takes half the twist.
+      const left = hand.clone().multiply(arm.hand.restWorld.clone().invert()).multiply(fore.clone().invert());
+      const axis = foreDir.clone().normalize();
+      const along = axis.multiplyScalar(axis.dot(new THREE.Vector3(left.x, left.y, left.z)));
+      const twist = q().set(along.x, along.y, along.z, left.w);
+      if (twist.lengthSq() > 1e-8) fore = q().slerp(twist.normalize(), 0.5).multiply(fore);
+    }
+    this.setWorld(arm.elbow, fore.multiply(arm.elbow.restWorld));
+  }
+
+  private world(j: Joint) {
+    return j.bone.getWorldQuaternion(q());
+  }
+
+  /** Set a bone's world rotation, leaving its parent alone. */
+  private setWorld(j: Joint, world: THREE.Quaternion) {
+    const parent = j.bone.parent!.getWorldQuaternion(q());
+    j.bone.quaternion.copy(parent.invert().multiply(world));
+    j.bone.updateMatrixWorld(true);
+  }
+
+  // ---------------------------------------------------------------- head and face
+
+  /** Turn the head, shared between neck and head like a real neck. */
+  turnHead(turn: THREE.Quaternion) {
+    const half = q().slerp(turn, 0.4);
+    this.setWorld(this.neck, half.clone().multiply(this.neck.restWorld));
+    this.setWorld(this.head, turn.clone().multiply(this.head.restWorld));
+  }
+
+  /** Set the recorded expressions. Missing names are left at zero. */
+  setFace(names: string[], values: number[]) {
+    for (const { mesh, index } of this.morphs) {
+      const influences = mesh.morphTargetInfluences!;
+      influences.fill(0);
+      names.forEach((name, i) => {
+        const at = index.get(name);
+        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(values[i] ?? 0, 0, 1);
+      });
+    }
+  }
+
+  /** Hide the head, for "My view", where the learner sees the arm as their own. */
+  showHead(on: boolean) {
+    this.head.bone.scale.setScalar(on ? 1 : 0.001);
+    this.head.bone.updateMatrixWorld(true);
+  }
+}

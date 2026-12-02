@@ -1,24 +1,16 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { Face } from "./face";
-import { FINGER_NAMES, poseSign, type PosedFrame } from "./handPose";
-import { Sleeve } from "./sleeve";
-import type { Side, SignData, SignFrame } from "./types";
+import { poseSign, type BodySurface, type PosedFrame } from "./handPose";
+import { Signer } from "./signer";
+import { bodySurface } from "./surface";
+import type { SignData, SignFrame } from "./types";
 
 export type ViewName = "front" | "side" | "mine";
 
 const TARGET = new THREE.Vector3(0, -0.36, 0.15);
-const HEAD_PIVOT = new THREE.Vector3(0, -0.1, -0.1);
 const TRAIL_STEP = 1 / 30; // one stitch per 1/30 s, so wider gaps mean faster movement
 const TRAIL_MAX = 90;
-
-interface HandRig {
-  root: THREE.Object3D;
-  /** Wrist first, then three bones per finger: the same order as PosedFrame.turns. */
-  bones: THREE.Object3D[];
-  rest: THREE.Quaternion[];
-}
 
 const fallbackHead = new THREE.Quaternion();
 
@@ -47,11 +39,8 @@ export class SignStage {
   onOrbit: (() => void) | null = null;
 
   private scene = new THREE.Scene();
-  private head = new THREE.Group();
-  private body: THREE.Object3D[] = [];
-  private rigs: Partial<Record<Side, HandRig>> = {};
-  private sleeves!: Record<Side, Sleeve>;
-  private face!: Face;
+  private signer!: Signer;
+  private surface!: BodySurface;
   private trail: THREE.InstancedMesh;
   private trailPath: THREE.Vector3[] = [];
   private trailOn = false; // off until the learner asks for it
@@ -93,7 +82,7 @@ export class SignStage {
       stitch, new THREE.MeshStandardMaterial({ color: trailColour, roughness: 0.8 }), TRAIL_MAX);
     this.trail.frustumCulled = false;
     this.trail.count = 0;
-    this.scene.add(this.trail, this.head);
+    this.scene.add(this.trail);
     this.setView("front", false);
   }
 
@@ -110,59 +99,25 @@ export class SignStage {
     Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 11 });
     const rim = new THREE.DirectionalLight("#9fe8ff", 1.5);
     rim.position.set(3.2, 1.8, -2.6);
-    this.scene.add(key, key.target, rim);
+    // A soft light from the viewer's side, so a hand in the head's shadow stays readable.
+    const front = new THREE.DirectionalLight("#fff6ee", 0.9);
+    front.position.set(0.6, 0.4, 6);
+    this.scene.add(key, key.target, rim, front);
   }
 
   async load(url: string): Promise<void> {
     const { scene: model } = await new GLTFLoader().loadAsync(url);
-    model.updateMatrixWorld(true);
-    model.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      o.castShadow = o.receiveShadow = true;
-      if (o instanceof THREE.SkinnedMesh) o.frustumCulled = false;
-    });
-
-    const need = (name: string) => {
-      const found = model.getObjectByName(name);
-      if (!found) throw new Error(`The character is missing "${name}".`);
-      return found;
-    };
-    for (const [side, p] of [["right", "R"], ["left", "L"]] as const) {
-      const names = [`${p}_wrist`,
-        ...FINGER_NAMES.flatMap((f) => [0, 1, 2].map((k) => `${p}_${f}_${k}`))];
-      const bones = names.map(need);
-      this.rigs[side] = {
-        root: need(`${p}_rig`),
-        bones,
-        rest: bones.map((b) => b.getWorldQuaternion(new THREE.Quaternion())),
-      };
-      this.rigs[side].root.visible = false;
-    }
-
-    const headMesh = need("head") as THREE.Mesh;
-    const hair = need("hair");
-    const torso = need("torso") as THREE.Mesh;
-    this.scene.add(model);
-
-    // The head turns around a point near the top of the neck.
-    this.head.position.copy(HEAD_PIVOT);
-    this.face = new Face(headMesh);
-    for (const part of [headMesh, hair, this.face.group]) {
-      part.position.sub(HEAD_PIVOT);
-      this.head.add(part);
-    }
-    this.body = [torso, need("neck"), need("collar")];
-    const cloth = torso.material as THREE.Material;
-    this.sleeves = { right: new Sleeve("right", cloth), left: new Sleeve("left", cloth) };
-    this.scene.add(this.sleeves.right.mesh, this.sleeves.left.mesh);
-    this.sleeves.right.relax();
-    this.sleeves.left.relax();
+    this.signer = new Signer(model);
+    this.scene.add(this.signer.root);
+    this.surface = bodySurface(this.signer.meshes);
+    this.signer.relax("right");
+    this.signer.relax("left");
     this.dirty = true;
   }
 
   setSign(sign: SignData) {
     this.sign = sign;
-    this.posed = poseSign(sign).filter((p) => p.t >= sign.tracked[0] && p.t <= sign.tracked[1]);
+    this.posed = poseSign(sign, this.surface).filter((p) => p.t >= sign.tracked[0] && p.t <= sign.tracked[1]);
 
     // Head turns are measured from the clip's middle pose, which removes the
     // tilt caused by holding a phone low.
@@ -174,13 +129,8 @@ export class SignStage {
     const undo = middle.clone().invert();
     this.headFrames = turns.map(({ t, q }) => ({ t, q: q.multiply(undo) }));
     this.faceFrames = sign.frames.flatMap((f) => (f.face ? [{ t: f.t, v: f.face }] : []));
-    this.face.setShapes(sign.faceShapes);
-
-    for (const side of ["right", "left"] as const) {
-      const active = side === sign.hand;
-      this.rigs[side]!.root.visible = active;
-      if (!active) this.sleeves[side].relax();
-    }
+    this.signer.relax(sign.hand === "right" ? "left" : "right");
+    this.signer.turnHead(new THREE.Quaternion());
     this.buildTrail();
     this.show(sign.tracked[0]);
   }
@@ -190,36 +140,20 @@ export class SignStage {
     const sign = this.sign;
     if (!sign || this.posed.length === 0) return;
     this.time = THREE.MathUtils.clamp(t, sign.tracked[0], sign.tracked[1]);
-    const rig = this.rigs[sign.hand]!;
     const [a, b, k] = bracket(this.posed, this.time);
-
-    const at = a.position.clone().lerp(b.position, k);
-    rig.root.position.copy(at);
-    const world: THREE.Quaternion[] = [];
-    const turn = new THREE.Quaternion();
-    rig.bones.forEach((bone, i) => {
-      turn.slerpQuaternions(a.turns[i], b.turns[i], k);
-      world[i] = turn.clone().multiply(rig.rest[i]);
-      // Bone order: 0 is the wrist; each finger is then a chain of three.
-      const parent = i === 0 ? null : (i - 1) % 3 === 0 ? 0 : i - 1;
-      const parentWorld = parent === null
-        ? bone.parent!.getWorldQuaternion(new THREE.Quaternion())
-        : world[parent];
-      bone.quaternion.copy(parentWorld.clone().invert().multiply(world[i]));
+    this.signer.reach(sign.hand, {
+      wrist: a.position.clone().lerp(b.position, k),
+      joints: a.joints.map((j, i) => j.clone().lerp(b.joints[i], k)),
+      elbow: a.elbow && b.elbow ? a.elbow.clone().lerp(b.elbow, k) : null,
     });
-
-    const palm = new THREE.Quaternion().slerpQuaternions(a.turns[0], b.turns[0], k);
-    const down = new THREE.Vector3(0, -1, 0).applyQuaternion(palm);
-    const elbow = a.elbow && b.elbow ? a.elbow.clone().lerp(b.elbow, k) : null;
-    this.sleeves[sign.hand].reach(at, down, elbow);
 
     if (this.headFrames.length > 0) {
       const [h0, h1, hk] = bracket(this.headFrames, this.time);
-      this.head.quaternion.slerpQuaternions(h0.q, h1.q, hk);
+      this.signer.turnHead(new THREE.Quaternion().slerpQuaternions(h0.q, h1.q, hk));
     }
     if (this.faceFrames.length > 0) {
       const [f0, f1, fk] = bracket(this.faceFrames, this.time);
-      this.face.update(f0.v.map((v, i) => v + (f1.v[i] - v) * fk));
+      this.signer.setFace(sign.faceShapes, f0.v.map((v, i) => v + (f1.v[i] - v) * fk));
     }
     this.drawTrail();
     this.dirty = true;
@@ -274,14 +208,9 @@ export class SignStage {
     const lift = mine ? 1.1 : 0.12;
     const to = new THREE.Vector3(
       TARGET.x + Math.sin(angle) * d, TARGET.y + lift, TARGET.z + Math.cos(angle) * d);
-    // "My view" shows only the signing arm, as if it were the learner's own.
-    this.head.visible = !mine;
-    for (const part of this.body) part.visible = !mine;
-    if (this.sleeves) {
-      for (const side of ["right", "left"] as const) {
-        this.sleeves[side].mesh.visible = !mine || side === this.sign?.hand;
-      }
-    }
+    // "My view" looks over the signer's shoulder, as if the arm were the
+    // learner's own. The head is hidden so it doesn't block the hand.
+    this.signer?.showHead(!mine);
     this.limitTurn(false);
     if (animate) {
       this.flight = { from: this.camera.position.clone(), to, start: performance.now(), ms: 550 };

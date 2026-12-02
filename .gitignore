@@ -18,3 +18,4 @@ raw/
 
 # Local tool settings
 .claude/
+*.tsbuildinfo

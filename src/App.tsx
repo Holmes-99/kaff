@@ -234,7 +234,7 @@ export function App() {
   return (
     <div className="app">
       <header className="bar">
-        <p className="brand">Ghurza <span lang="ar" dir="rtl">غرزة</span></p>
+        <p className="brand">Kaff <span lang="ar" dir="rtl">كفّ</span></p>
         <p className="bar-note">American Sign Language</p>
       </header>
 
@@ -358,7 +358,7 @@ export function App() {
             ))}
             <p className="missing" role="status">
               {index.length > 0 && found.length === 0
-                ? `There's no recording for “${query.trim()}” yet. Ghurza only shows signs it has a real recording for.`
+                ? `There's no recording for “${query.trim()}” yet. Kaff only shows signs it has a real recording for.`
                 : ""}
             </p>
           </section>

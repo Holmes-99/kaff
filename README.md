@@ -1,7 +1,7 @@
-# Ghurza (غرزة)
+# Kaff (كفّ)
 
 Explore recorded American Sign Language (ASL) signs in 3D, try them slowly, then
-practise them to a beat. *Ghurza* means "stitch" in Arabic. It's a working name.
+practise them to a beat. *Kaff* means "palm of the hand" in Arabic.
 
 > **This is an early prototype. No sign has been checked by a fluent Deaf signer.**
 > Don't use it as your only source, and get the signs reviewed before sharing it as

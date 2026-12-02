@@ -48,12 +48,14 @@ export function byGroup(list: SignInfo[]): [string, SignInfo[]][] {
 
 // Progress stays in this browser. It counts practice sessions and never claims a
 // sign has been learned.
-const KEY = "ghurza.sessions.v1";
+const KEY = "kaff.sessions.v1";
+const OLD_KEY = "ghurza.sessions.v1"; // the working name before Kaff
 export type Sessions = Record<string, number>;
 
 export function readSessions(): Sessions {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    const saved: unknown = JSON.parse(
+      localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY) ?? "{}");
     if (typeof saved !== "object" || saved === null) return {};
     return Object.fromEntries(Object.entries(saved)
       .filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) > 0));

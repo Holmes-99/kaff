@@ -7,7 +7,7 @@ brief was written by hand.
   ASL sign, try it slowly, then practise it to a beat, often with both hands busy.
 - **Content:** 10 recorded signs. None has been reviewed by a fluent Deaf signer.
 - **Memorable moment:** the hand sews its own path, one stitch for each step in time.
-- **Open decisions:** "Ghurza" (غرزة, "stitch") is only a working name. The
+- **Name:** Kaff (كفّ, "palm of the hand"), chosen 2026-12-02. The
   reviewer and deploy target are also undecided.
 
 ## Direction contract

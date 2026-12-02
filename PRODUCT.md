@@ -10,7 +10,7 @@ web
 
 Delegated: React + TypeScript + Vite, with Three.js for the 3D player. The site is
 static and saves progress in the browser, so version 1 needs no account or server.
-The deploy target is undecided.
+It deploys to Netlify.
 
 ## Users
 
@@ -20,21 +20,20 @@ to sign. A Palestinian Sign Language version is planned for later.
 
 ## Product Purpose
 
-Help beginners learn real ASL signs by exploring them in 3D and copying them
-slowly. Practising to a beat is a memory aid, not the main feature: rhythm helps
-signs stick, as it does with words in any language. Version 1 succeeds if the creator
+Help beginners learn real ASL signs through a guided course: short lessons that
+unlock in order, where learners meet each sign in 3D, copy it slowly and are
+quizzed on it. Free practice covers every sign unlocked so far. Version 1 succeeds if the creator
 wants to come back and use it for two weeks, and can remember the signs.
 
 ## Positioning
 
 Each sign's movement comes from a recording of a person signing. Learners can look
-at it from different angles and slow it down. A short beat practice at the end
-helps the sign stick.
+at it from different angles and slow it down. Quizzes bring back missed and older signs so they stick.
 
 ## Operating Context
 
-- First visit (delegated choice, to be tested): explore one sign in 3D, try it
-  slowly, then do it to a beat. No quiz or long introduction comes first.
+- First visit: the path opens on lesson 1, "Say hello". The learner doesn't pick
+  what to start with, and no long introduction comes first.
 - Learners often need both hands free while they practise.
 
 ## Capabilities and Constraints
@@ -52,7 +51,7 @@ helps the sign stick.
   changes the speed of the whole sign evenly.
 - ASL has its own grammar. The app doesn't present word-by-word signs as translation.
 - Version 1 leaves out accounts, leaderboards, AI scoring, VR and live translation.
-- Undecided: the product name, which signs pass review, the fluent Deaf reviewer,
+- Undecided: which signs pass review, the fluent Deaf reviewer,
   and whether reference videos will be public.
 
 ## Brand Commitments
@@ -82,7 +81,7 @@ helps the sign stick.
 ## Accessibility & Inclusion
 
 - The target is WCAG 2.2 AA. All controls work with a keyboard and touch.
-- The beat is always visible as well as audible, so sound is never required.
-- Reduced motion limits interface motion. Signs only play when the learner asks.
+- Nothing needs sound.
+- Reduced motion limits interface motion. Signs still play, because they are the content.
 - Use layouts that support right-to-left text, ready for Arabic.
 - Left-handed learners need recordings checked by a signer, not mirrored copies.

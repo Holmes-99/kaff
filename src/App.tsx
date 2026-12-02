@@ -13,7 +13,7 @@ type Playing = { kind: "sign"; from: number; startedAt: number } | { kind: "beat
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: "explore", label: "Explore", hint: "Play the sign, then drag the signer to see it from another angle." },
   { id: "slow", label: "Try it slowly", hint: "The sign repeats, so both your hands are free. Copy it as you watch." },
-  { id: "beat", label: "Make it stick", hint: "Rhythm helps signs stay in your memory. Watch for one bar, then copy the sign for one bar. The beat tells you when to start. The sign always plays at its recorded speed." },
+  { id: "beat", label: "Make it stick", hint: "Practise the sign in time with a drum, because rhythm helps it stay in your memory. The drum counts you in, then you take turns: the signer signs, then you copy it. This happens 4 times." },
 ];
 const VIEWS: { id: ViewName; label: string }[] = [
   { id: "front", label: "Front" },
@@ -229,7 +229,7 @@ export function App() {
   const ready = stageReady && sign !== null && sign.id === signId;
   const found = useMemo(() => findSigns(index, query), [index, query]);
   const step = MODES.findIndex((m) => m.id === mode);
-  const playLabel = playing ? "Stop" : { explore: "Play", slow: "Play slowly", beat: "Start the beat" }[mode];
+  const playLabel = playing ? "Stop" : { explore: "Play", slow: "Play slowly", beat: "Start practice" }[mode];
 
   return (
     <div className="app">
@@ -309,7 +309,7 @@ export function App() {
             )}
             {mode === "beat" && (
               <div className="beat-settings">
-                <label htmlFor="tempo">Beats per minute: <output>{tempo}</output></label>
+                <label htmlFor="tempo">Drum speed: <output>{tempo}</output> beats a minute</label>
                 <input id="tempo" type="range" min={50} max={maxBpm} step={5} value={tempo}
                   disabled={playing !== null} onChange={(e) => setBpm(Number(e.target.value))} />
                 <label className="check">

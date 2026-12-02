@@ -32,8 +32,8 @@ at it from different angles and slow it down. Quizzes bring back missed and olde
 
 ## Operating Context
 
-- First visit: the path opens on lesson 1, "Say hello". The learner doesn't pick
-  what to start with, and no long introduction comes first.
+- First visit: the home page shows the signer and one "Start lesson 1" button
+  in the first screen. Everything else on the page is optional reading.
 - Learners often need both hands free while they practise.
 
 ## Capabilities and Constraints
@@ -62,7 +62,7 @@ at it from different angles and slow it down. Quizzes bring back missed and olde
 
 ## Evidence on Hand
 
-- 30 sample clips covering 10 signs from PopSign v1.0 (Georgia Tech), CC BY 4.0:
+- Clips for 49 signs from PopSign v1.0 (Georgia Tech), CC BY 4.0:
   https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html
 - The clips are kept outside this project. Signers' faces are visible, so raw clips
   don't belong in the repository.
@@ -81,7 +81,8 @@ at it from different angles and slow it down. Quizzes bring back missed and olde
 ## Accessibility & Inclusion
 
 - The target is WCAG 2.2 AA. All controls work with a keyboard and touch.
-- Nothing needs sound.
+- Nothing needs sound. The signer never speaks, because ASL has no sound. An
+  optional **Hear it** button reads the English meaning with the browser's voice.
 - Reduced motion limits interface motion. Signs still play, because they are the content.
 - Use layouts that support right-to-left text, ready for Arabic.
 - Left-handed learners need recordings checked by a signer, not mirrored copies.

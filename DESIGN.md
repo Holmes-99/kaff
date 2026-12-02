@@ -9,6 +9,11 @@ dashed stitch line. Done lessons are turquoise, the next one is fuchsia, and
 locked ones are flat outlines. A lesson is one screen at a time: the signer, one
 question, and a Continue button that stays in view.
 
+**The home page reads like a website, not an app.** A hero with the signer
+signing HELLO and one button, a large tagline whose words light up as you scroll,
+then how a lesson works, the units, honest limits, questions, and the same button
+again. Sections rise into place once as they scroll into view.
+
 ## Colour
 
 The colours are inspired by Majdalawi weaving. No traditional motifs are copied or named.
@@ -59,15 +64,22 @@ lesson stones and answer bar use a 28px radius; buttons are pills or circles.
 
 ## Motion
 
-- Every sign position is calculated from the clock. Never add easing to a sign.
-- "Slow" slows the whole sign evenly. Signs repeat with a short rest between.
+- Every sign position is calculated from the clock. Never add easing inside a sign.
+- "Slow" slows the whole sign evenly. Each loop eases the arm up from rest into
+  the first pose, plays the sign, holds the last pose, lowers and rests. In a
+  phrase the hand eases from one sign into the next.
+- The signer breathes, blinks and sways slightly. This life layer never touches
+  the hands. Face expressions are boosted a little so they read on a small screen.
+- **Path** draws the hand's route as an indigo tube that fills in as the hand
+  moves, with a dot at the start and an arrow at the end. It is off by default.
 - The main interface movement is the camera moving between views (550 ms). It
   jumps straight there when reduced motion is on. Buttons give brief press feedback.
 
 ## Camera
 
 Depth is an estimate, so dragging is limited to about 60° either side of the front,
-or 34° in My view. My view shows only the signing arm. Say in the About section of each sign that depth is estimated.
+or 34° in My view. My view shows only the signing arm. Hand view zooms in on the
+signing hand and follows it, staying at chest height while the arm rests. Say in the About section of each sign that depth is estimated.
 
 ## Writing
 

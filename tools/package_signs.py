@@ -13,7 +13,7 @@ motion, manifest_path, project = map(pathlib.Path, sys.argv[1:4])
 PAD = 0.12  # seconds kept on each side
 MAX_DOUBLED = 0.05
 
-SIGNS = [  # id, label, clip, note shown to learners
+EVERYDAY = [  # id, label, clip, note shown to learners
     ("hello", "HELLO", "hello_04", None),
     ("thank-you", "THANK YOU", "thankyou_01", None),
     ("please", "PLEASE", "please_02", None),
@@ -25,7 +25,20 @@ SIGNS = [  # id, label, clip, note shown to learners
     ("home", "HOME", "home_01", "This signer uses their left hand."),
     ("happy", "HAPPY", "happy_02",
      "Recorded with one hand. HAPPY is often signed with both hands."),
+    ("no", "NO", "no_01", "This signer uses their left hand."),
+    ("bye", "BYE", "bye_01", None),
+    ("why", "WHY", "why_01", None),
+    ("fine", "FINE", "fine_03", None),
 ]
+COLOURS = [
+    ("red", "RED", "red_02", None),
+    ("orange", "ORANGE", "orange_01", "This signer uses their left hand."),
+    ("green", "GREEN", "green_01", None),
+    ("blue", "BLUE", "blue_01", None),
+    ("brown", "BROWN", "brown_05", None),
+    ("black", "BLACK", "black_02", None),
+]
+SIGNS = [("Everyday", *s) for s in EVERYDAY] + [("Colours", *s) for s in COLOURS]
 
 sources = {m["file"].removesuffix(".mp4"): m["source"]
            for m in json.loads(manifest_path.read_text(encoding="utf-8"))}
@@ -33,7 +46,7 @@ out = project / "public" / "signs"
 out.mkdir(parents=True, exist_ok=True)
 index = []
 
-for sign_id, label, clip, note in SIGNS:
+for group, sign_id, label, clip, note in SIGNS:
     data = json.loads((motion / f"{clip}.json").read_text(encoding="utf-8"))
     q, fps, frames = data["quality"], data["fps"], data["frames"]
     hand, (a, b) = q["hand"], q["run"]
@@ -50,7 +63,7 @@ for sign_id, label, clip, note in SIGNS:
         kept.append({"t": round(f["t"] - frames[start]["t"], 4), "hand": f[hand],
                      "pose": f["pose"], "head": f["head"], "face": f["face"]})
     entry = {
-        "id": sign_id, "label": label, "hand": hand, "note": note,
+        "id": sign_id, "label": label, "group": group, "hand": hand, "note": note,
         "seconds": kept[-1]["t"], "fps": fps,
         "tracked": [round(frames[a]["t"] - frames[start]["t"], 4),
                     round(frames[b]["t"] - frames[start]["t"], 4)],

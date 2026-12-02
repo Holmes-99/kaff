@@ -42,8 +42,12 @@ repository because they show people's faces.
 - Where tracking loses the hand for a frame, its movement is filled in and the
   timeline shows an empty stitch.
 - The eyes, eyebrows and mouth are simplified, so facial grammar may be unclear.
-- All 10 recordings are one-handed. HAPPY is often signed with both hands, and
-  HOME is signed left-handed.
+- All 20 recordings are one-handed. HAPPY is often signed with both hands.
+  HOME, NO and ORANGE are signed left-handed.
+- No letters or numbers: the source has no recordings of them.
+- Left out after checking: YES and YELLOW (wrong hand shape in 3D), WHITE (unusual
+  form) and WHO (hand tracked in under 80% of frames).
+- NO is the least precise sign, because its fast finger snap is hard to track.
 - Each recording shows one person's version. Nothing is mirrored.
 - A sign may start or end too early or too late.
 

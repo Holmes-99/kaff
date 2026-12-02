@@ -20,14 +20,16 @@ to sign. A Palestinian Sign Language version is planned for later.
 
 ## Product Purpose
 
-Help beginners learn and remember real ASL signs by exploring them in 3D, trying
-them slowly, then practising them to a beat. Version 1 succeeds if the creator
+Help beginners learn real ASL signs by exploring them in 3D and copying them
+slowly. Practising to a beat is a memory aid, not the main feature: rhythm helps
+signs stick, as it does with words in any language. Version 1 succeeds if the creator
 wants to come back and use it for two weeks, and can remember the signs.
 
 ## Positioning
 
 Each sign's movement comes from a recording of a person signing. Learners can look
-at it from different angles, slow it down, and practise it to a beat.
+at it from different angles and slow it down. A short beat practice at the end
+helps the sign stick.
 
 ## Operating Context
 

@@ -1,7 +1,16 @@
 # Kaff (كفّ)
 
-Explore recorded American Sign Language (ASL) signs in 3D, try them slowly, then
-practise them to a beat. *Kaff* means "palm of the hand" in Arabic.
+Kaff helps beginners learn American Sign Language (ASL) signs. Each sign comes
+from a recording of a real person, shown on a 3D signer you can turn to see from
+any angle. *Kaff* means "palm of the hand" in Arabic.
+
+You learn each sign in three steps:
+
+1. **Explore:** watch the sign and turn the signer to see it from the side.
+2. **Try it slowly:** the sign repeats at a slower speed while you copy it.
+3. **Make it stick:** copy the sign in time with a drum beat. Rhythm helps words
+   stay in your memory, in any language. The beat is only there to help you
+   remember. It never changes how the sign is made.
 
 > **This is an early prototype. No sign has been checked by a fluent Deaf signer.**
 > Don't use it as your only source, and get the signs reviewed before sharing it as

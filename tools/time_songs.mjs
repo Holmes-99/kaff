@@ -34,6 +34,19 @@ const SONGS = {
   "a-thousand-years": { lrclib: 315790, offset: -0.3 },
   "love-yourself": { lrclib: 543485, offset: 9.4 },
   "moral-of-the-story": { lrclib: 1155393, offset: 0.3 },
+  "prom-queen": { lrclib: 6736456, offset: 49.4 },
+  blue: { lrclib: 18483133, offset: 0 },
+  "from-the-start": { lrclib: 7961188, offset: 0 },
+  "remember-me": { lrclib: 14455467, offset: 0.2 },
+  bloodstream: { lrclib: 36291937, offset: 0.3 },
+  misery: { lrclib: 41497636, offset: 0.5 },
+  "stop-the-wedding": { lrclib: 40755815, offset: -0.1 },
+  "treat-you-better": { lrclib: 8277188, offset: 0.1 },
+  "we-fell-in-love-in-october": { lrclib: 7110637, offset: -0.6 },
+  "fallen-angel": { lrclib: 41238186, offset: 0 },
+  "self-aware": { lrclib: 29456582, offset: 0.1 },
+  runaway: { lrclib: 4728692, offset: -0.6 },
+  "hate-that-i-made-you-love-me": { lrclib: 36883065, offset: 0.1 },
 };
 const EARLY = 0.25;
 /** How far from the lyrics' time a heard word may be and still match, in seconds. */
@@ -45,8 +58,12 @@ const offsetAt = (offset, t) =>
   typeof offset === "number" ? offset : offset.reduce((o, [from, off]) => (t >= from ? off : o), offset[0][1]);
 
 async function lrcLines(id, offset) {
-  const r = await fetch(`https://lrclib.net/api/get/${id}`);
-  const { syncedLyrics } = await r.json();
+  // LRCLIB turns away quick repeats, so wait between songs and try again.
+  let syncedLyrics;
+  for (let tries = 0; !syncedLyrics && tries < 4; tries++) {
+    await new Promise((z) => setTimeout(z, 2500 * (tries + 1)));
+    ({ syncedLyrics } = await (await fetch(`https://lrclib.net/api/get/${id}`)).json());
+  }
   return syncedLyrics.split("\n").flatMap((l) => {
     const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
     if (!m || !m[3].trim()) return [];

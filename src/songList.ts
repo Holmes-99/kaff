@@ -18,6 +18,13 @@ export interface Song {
 
 export const SONGS: Song[] = [
   {
+    id: "i-thought-i-saw-your-face-today",
+    title: "I Thought I Saw Your Face Today",
+    artist: "She & Him",
+    about: "A soft 2008 song that came back on TikTok in 2025 under slow, misty videos. It keeps coming back to faces, memories and falling in love.",
+    signs: ["face", "see", "think", "head", "stay", "fall"],
+  },
+  {
     id: "mystery-of-love",
     title: "Mystery of Love",
     artist: "Sufjan Stevens",

@@ -71,4 +71,8 @@ export const TIPS: Record<string, string> = {
   touch: "Middle finger taps the back of the other hand",
   brother: "L hand from your forehead, down onto the other",
   now: "Bent hands drop down a little",
+  face: "Index finger circles your face",
+  head: "Bent hand touches your temple, then your jaw",
+  stay: "Thumb and pinkie out, push down",
+  think: "Index finger touches your temple",
 };

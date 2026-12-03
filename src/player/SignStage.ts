@@ -19,6 +19,19 @@ const LOWER = 0.7;
 const PAUSE = 0.5;
 const MOVE = 0.45; // from the end of one sign in a phrase to the start of the next
 
+// Following a song. Fluent signers rarely drop their hands between words: they
+// glide straight into the next sign, or dip to a relaxed height and come back.
+/** Gaps up to this long (seconds) flow straight from one sign into the next. */
+const GLIDE = 1.8;
+/** Gaps longer than this rest the hands fully, like an instrumental break. */
+const BREAK = 5;
+/** How raised a hand stays while it waits between words (0 rest, 1 signing). */
+const READY = 0.4;
+/** A short settle at the end of a sign before gliding on. */
+const SETTLE = 0.12;
+/** The least time a move into the next sign gets, when signs are sped up. */
+const MIN_MOVE = 0.3;
+
 const PATH_COLOUR = "#1b2257"; // indigo: stands out on the pink shirt and the turquoise stage
 const PATH_SEGMENTS = 120;
 const PATH_SIDES = 8;
@@ -50,6 +63,9 @@ interface Clip {
   /** Arm bone rotations at the first and last moment. */
   first: THREE.Quaternion[];
   last: THREE.Quaternion[];
+  /** The same, partly lowered towards rest: where a hand waits between words. */
+  readyFirst: THREE.Quaternion[];
+  readyLast: THREE.Quaternion[];
   path: THREE.Group;
   drawn: THREE.Mesh | null;
 }
@@ -195,12 +211,16 @@ export class SignStage {
       head: turns.length === 0 ? null : smooth({ t: turns.map((x) => x.t), rows: headRows }, 2),
       face: faces.length === 0 ? null
         : smooth({ t: faces.map((f) => f.t), rows: faces.map((f) => f.face!) }, 2),
-      first: [], last: [], path: new THREE.Group(), drawn: null,
+      first: [], last: [], readyFirst: [], readyLast: [], path: new THREE.Group(), drawn: null,
     };
     this.signer.reach(sign.hand, handPose(sample(hand, start)));
     clip.first = this.signer.armPose(sign.hand);
     this.signer.reach(sign.hand, handPose(sample(hand, end)));
     clip.last = this.signer.armPose(sign.hand);
+    this.signer.blendArm(sign.hand, this.rest[sign.hand], clip.first, READY);
+    clip.readyFirst = this.signer.armPose(sign.hand);
+    this.signer.blendArm(sign.hand, this.rest[sign.hand], clip.last, READY);
+    clip.readyLast = this.signer.armPose(sign.hand);
     this.signer.blendArm(sign.hand, this.rest[sign.hand], this.rest[sign.hand], 0);
     return clip;
   }
@@ -223,43 +243,86 @@ export class SignStage {
 
   /**
    * Follow a song instead of looping. `cues` are the moments, in song seconds,
-   * when each sign's word is sung. The hand arrives just as the word starts. A
-   * sign is sped up (never slowed below 0.8) when the next word comes quickly,
-   * and the arm rests when there is a long gap. Returns the sign it is on.
+   * when each sign's word is sung, and each sign starts on its word. A sign is
+   * sped up (never slowed below 0.8) when the next word comes quickly. Between
+   * words the hand glides straight on, dips to a relaxed height, or rests for a
+   * long break, depending on the gap. Returns the sign it is on.
    */
   showTimeline(time: number, cues: number[]) {
-    const lead = MOVE;
+    const n = Math.min(cues.length, this.clips.length);
+    if (n === 0) return 0;
     let i = -1;
-    while (i + 1 < cues.length && cues[i + 1] - lead <= time) i++;
-    if (i < 0 || !this.clips[i]) {
-      if (this.clips[0]) this.show(0, this.clips[0].start, 0);
+    while (i + 1 < n && cues[i + 1] <= time) i++;
+    if (i < 0) {
+      // Before the first word: rise in time for it.
+      const k = (time - (cues[0] - RISE)) / RISE;
+      this.show(0, this.clips[0].start, k <= 0 ? 0 : ease(Math.min(1, k)));
       return 0;
     }
     const clip = this.clips[i];
     const recorded = clip.end - clip.start;
-    const nextStart = i + 1 < cues.length ? cues[i + 1] - lead : Infinity;
-    const room = nextStart - cues[i];
+    const room = i + 1 < n ? cues[i + 1] - cues[i] - MIN_MOVE : Infinity;
     const rate = THREE.MathUtils.clamp(recorded / Math.max(0.1, room), 0.8, 2.5);
     const seconds = recorded / rate;
-    const local = time - (cues[i] - lead);
-    if (local < lead) {
-      const prevEnd = i > 0 ? cues[i - 1] + (this.clips[i - 1].end - this.clips[i - 1].start) / 0.8 : -Infinity;
-      const fromRest = cues[i] - lead - prevEnd > HOLD + LOWER;
-      if (fromRest || i === 0) this.show(i, clip.start, ease(local / lead));
-      else this.move(i, ease(local / lead));
-      return i;
-    }
-    const into = local - lead;
+    const into = time - cues[i];
     if (into < seconds) {
       this.show(i, clip.start + into * rate);
       return i;
     }
-    const after = into - seconds;
-    const longGap = nextStart - (cues[i] + seconds) > HOLD + LOWER + 0.3;
-    if (!longGap || after < HOLD) this.show(i, clip.end);
-    else if (after < HOLD + LOWER) this.show(i, clip.end, 1 - ease((after - HOLD) / LOWER));
-    else this.show(i, clip.end, 0);
+    const s = into - seconds;
+    if (i + 1 >= n) {
+      // The last word: hold a moment, then rest.
+      this.show(i, clip.end, s < HOLD ? 1 : 1 - ease(Math.min(1, (s - HOLD) / LOWER)));
+      return i;
+    }
+    const gap = cues[i + 1] - (cues[i] + seconds);
+    if (gap <= GLIDE) {
+      // Close words: straight from the end of this sign into the next.
+      const settle = Math.min(SETTLE, gap * 0.2);
+      if (s < settle) this.show(i, clip.end);
+      else this.move(i + 1, ease(Math.min(1, (s - settle) / Math.max(0.05, gap - settle))));
+      return i;
+    }
+    const full = gap > BREAK;
+    const wait = full ? 0 : READY;
+    const down = full ? LOWER : 0.6;
+    const up = full ? RISE : 0.6;
+    if (s < down) {
+      this.show(i, clip.end, 1 - (1 - wait) * ease(s / down));
+    } else if (s > gap - up) {
+      this.show(i + 1, this.clips[i + 1].start, wait + (1 - wait) * ease(Math.min(1, (s - (gap - up)) / up)));
+    } else if (full) {
+      this.show(i, clip.end, 0);
+    } else {
+      this.drift(i, ease((s - down) / Math.max(0.05, gap - down - up)));
+    }
     return i;
+  }
+
+  /** Between two words, both hands partly lowered: drift from the end of sign `i` towards the start of the next. */
+  private drift(i: number, k: number) {
+    const from = this.clips[i];
+    const to = this.clips[i + 1];
+    const a = from.sign.hand;
+    const b = to.sign.hand;
+    this.current = i;
+    const life = this.life();
+    this.signer.breathe(life.breath);
+    if (a === b) {
+      this.signer.blendArm(a, from.readyLast, to.readyFirst, k);
+    } else {
+      this.signer.blendArm(a, from.readyLast, this.rest[a], k);
+      this.signer.blendArm(b, this.rest[b], to.readyFirst, k);
+    }
+    const rest = new THREE.Quaternion();
+    const h0 = rest.clone().slerp(this.headAt(from, from.end), READY);
+    const h1 = rest.clone().slerp(this.headAt(to, to.start), READY);
+    this.signer.turnHead(h0.slerp(h1, k).multiply(life.sway));
+    const f0 = this.faceAt(from, from.end);
+    const f1 = this.faceAt(to, to.start);
+    this.signer.setFace(to.sign.faceShapes, f1.map((v, j) => ((f0[j] ?? 0) + (v - (f0[j] ?? 0)) * k) * READY), life.blink);
+    this.drawPath(i, 1);
+    this.dirty = true;
   }
 
   /** When sign `index` begins in the loop: the start of the move into it. */

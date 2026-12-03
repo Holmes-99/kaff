@@ -30,9 +30,14 @@ the signer signs each word as it is sung. Under her, the lyrics run like
 captions, and tapping any word moves the song there. Kaff never copies the
 music: it embeds YouTube's player (from youtube-nocookie.com, only after you
 press play). The timed lyrics are fetched from [LRCLIB](https://lrclib.net) in
-the browser while the song plays, and are not stored in this repo. When each
-signed word is sung is kept in `src/songTimings.json`. Word times are spread
-across each line, so a word can light a moment early or late.
+the browser while the song plays, and are not stored in this repo. Each song's
+offset from LRCLIB's timing (`src/songList.ts`) was measured against the
+official video's audio. `tools/time_songs.mjs` takes speech-recognition word
+times from that audio (faster-whisper, run locally; the audio stays out of the
+repo) and writes only times: when each signed word is sung
+(`src/songTimings.json`) and when each word in a line starts
+(`src/lyricTimes.json`). Lines the recogniser couldn't follow spread their
+words across the line.
 
 Between signs the arm rises from rest and lowers again, and in a phrase the hand
 moves smoothly from one sign into the next. The signer breathes, blinks and

@@ -34,7 +34,8 @@ export const SONGS: Song[] = [
     artist: "Sufjan Stevens",
     about: "The gentle song from Call Me by Your Name, a TikTok favourite for slow signed covers. Its famous line about sorrow is signed here with SAD.",
     signs: ["eye", "first", "kiss", "touch", "brother", "sad"],
-    lyrics: { lrclib: 1009599, offset: 0 },
+    // The video has 4.5 s less of the bridge than the timed lyrics' recording.
+    lyrics: { lrclib: 1009599, offset: [[0, 11.95], [150, 7.49]] },
   },
   {
     id: "happy",
@@ -50,7 +51,7 @@ export const SONGS: Song[] = [
     artist: "Christina Perri",
     about: "A slow love song, which makes it a favourite for signed covers on TikTok. Slow songs give your hands time.",
     signs: ["time", "every", "will"],
-    lyrics: { lrclib: 315790, offset: 2 },
+    lyrics: { lrclib: 315790, offset: -0.3 },
   },
   {
     id: "love-yourself",
@@ -66,7 +67,7 @@ export const SONGS: Song[] = [
     artist: "Ashe",
     about: "A sad, honest song with over a million views for its signed cover on TikTok.",
     signs: ["story", "fall", "not"],
-    lyrics: { lrclib: 1155393, offset: 0 },
+    lyrics: { lrclib: 1155393, offset: 0.3 },
   },
 ];
 

@@ -1,12 +1,27 @@
 import { useEffect, useState } from "react";
 import type { SongClock } from "./YouTube";
+import lyricTimes from "./lyricTimes.json";
 
 /** Where a song's timed lyrics live on LRCLIB, and how far its video runs ahead of them. */
 export interface LyricsSource {
   lrclib: number;
-  /** Seconds to add to LRCLIB's times to match the video. */
-  offset: number;
+  /**
+   * Seconds to add to LRCLIB's times to match the video. Measured against the
+   * video's audio. A list of [LRCLIB time, offset] pairs when the video is cut
+   * differently from the recording the lyrics were timed on.
+   */
+  offset: number | [number, number][];
 }
+
+function offsetAt(offset: LyricsSource["offset"], t: number) {
+  if (typeof offset === "number") return offset;
+  let at = offset[0][1];
+  for (const [from, off] of offset) if (t >= from) at = off;
+  return at;
+}
+
+/** When each word of each line starts, measured from the song (tools/time_songs.mjs). */
+const MEASURED = lyricTimes as Record<string, (number[] | null)[]>;
 
 interface Word { text: string; t: number; signed: boolean }
 interface Line { t: number; words: Word[] }
@@ -18,14 +33,16 @@ const LONGEST_LINE = 7;
  * Timed lyrics, fetched from LRCLIB in the visitor's browser. Each word gets
  * its line's start plus its share of the line, by letters.
  */
-async function loadLyrics(source: LyricsSource, signs: string[]): Promise<Line[]> {
+async function loadLyrics(song: string, source: LyricsSource, signs: string[]): Promise<Line[]> {
   const r = await fetch(`https://lrclib.net/api/get/${source.lrclib}`);
   if (!r.ok) throw new Error("Lyrics unavailable");
   const { syncedLyrics } = await r.json() as { syncedLyrics?: string };
   if (!syncedLyrics) throw new Error("No timed lyrics");
   const raw = syncedLyrics.split("\n").flatMap((l) => {
     const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
-    return m && m[3].trim() ? [{ t: +m[1] * 60 + +m[2] + source.offset, text: m[3].trim() }] : [];
+    if (!m || !m[3].trim()) return [];
+    const t = +m[1] * 60 + +m[2];
+    return [{ t: t + offsetAt(source.offset, t), text: m[3].trim() }];
   });
   const isSigned = (word: string) => {
     const w = word.toLowerCase().replace(/[^a-z']/g, "");
@@ -34,6 +51,11 @@ async function loadLyrics(source: LyricsSource, signs: string[]): Promise<Line[]
   return raw.map((line, i) => {
     const end = Math.min(raw[i + 1]?.t ?? Infinity, line.t + LONGEST_LINE);
     const parts = line.text.split(/\s+/);
+    // Where the song was measured, each word starts where it is really sung.
+    const heard = MEASURED[song]?.[i];
+    if (heard && heard.length === parts.length) {
+      return { t: line.t, words: parts.map((text, j) => ({ text, t: line.t + heard[j], signed: isSigned(text) })) };
+    }
     const letters = parts.reduce((n, p) => n + p.length, 0) || 1;
     let before = 0;
     const words = parts.map((text) => {
@@ -49,7 +71,7 @@ async function loadLyrics(source: LyricsSource, signs: string[]): Promise<Line[]
  * The song's words under the signer, like captions: the line before, the line
  * being sung, and the next. Every word can be tapped to jump the song there.
  */
-export function Lyrics({ source, clock, signs }: { source: LyricsSource; clock: SongClock | null; signs: string[] }) {
+export function Lyrics({ song, source, clock, signs }: { song: string; source: LyricsSource; clock: SongClock | null; signs: string[] }) {
   const [lines, setLines] = useState<Line[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [at, setAt] = useState({ line: -1, word: -1 });
@@ -58,11 +80,11 @@ export function Lyrics({ source, clock, signs }: { source: LyricsSource; clock: 
     let current = true;
     setLines(null);
     setFailed(false);
-    loadLyrics(source, signs)
+    loadLyrics(song, source, signs)
       .then((l) => { if (current) setLines(l); })
       .catch(() => { if (current) setFailed(true); });
     return () => { current = false; };
-  }, [source.lrclib, source.offset, signs.join(" ")]);
+  }, [song, source.lrclib, JSON.stringify(source.offset), signs.join(" ")]);
 
   // Follow the song; only re-render when the sung word changes.
   useEffect(() => {

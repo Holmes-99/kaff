@@ -728,3 +728,19 @@ main:focus { outline: none; }
   .lyrics-word:hover { background: var(--indigo-raised); color: var(--cotton); }
 }
 .lyrics-message { text-align: center; margin: 16px 0; }
+
+/* Who signs: one round face per character. */
+.signer-pick { display: inline-flex; gap: 6px; }
+.signer-pick button {
+  width: 40px; height: 40px; padding: 2px;
+  border: 0; border-radius: 50%;
+  background: var(--indigo-raised);
+  box-shadow: var(--clay-deep);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
+}
+.signer-pick img { display: block; width: 36px; height: 36px; border-radius: 50%; }
+.signer-pick button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--fuchsia-light), var(--clay-deep); }
+.signer-pick button:active { transform: scale(0.94); }
+.signer-pick button:focus-visible { outline: 2px solid var(--cotton); outline-offset: 2px; }

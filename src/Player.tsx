@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { SignStage, type ViewName } from "./player/SignStage";
 import type { Performance, SignData } from "./player/types";
-import { characterUrl } from "./signs";
+import { chooseSigner, SIGNERS, useSigner } from "./signers";
 import { TIPS } from "./tips";
 import type { SongClock } from "./YouTube";
 
@@ -67,6 +67,7 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   /** Follow a song instead of looping: when each sign's word is sung, and the song's clock. */
   music?: { cues: number[]; clock: SongClock | null; performance?: Performance | null };
 }) {
+  const signer = useSigner();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<SignStage | null>(null);
@@ -107,7 +108,8 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
     const frame = frameRef.current!;
     const resize = new ResizeObserver(() => stage.resize(frame.clientWidth, frame.clientHeight));
     resize.observe(frame);
-    stage.load(characterUrl).then(() => {
+    setReady(false);
+    stage.load(signer.model).then(() => {
       if (gone) return;
       stageRef.current = stage;
       stage.start();
@@ -121,7 +123,7 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
       stageRef.current = null;
       stage.dispose();
     };
-  }, []);
+  }, [signer.model]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -254,6 +256,14 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
           </svg>
           Path
         </button>
+        <div className="signer-pick" role="group" aria-label="Who signs">
+          {SIGNERS.map((s) => (
+            <button key={s.id} type="button" aria-pressed={signer.id === s.id} aria-label={s.name}
+              title={s.name} onClick={() => chooseSigner(s.id)}>
+              <img src={s.face} alt="" width="32" height="32" />
+            </button>
+          ))}
+        </div>
         {!following && <div className="segmented" role="group" aria-label="Speed">
           {SPEEDS.map((s) => (
             <button key={s.id} type="button" aria-pressed={speed === s.id} disabled={!shown}

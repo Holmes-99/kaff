@@ -47,6 +47,8 @@ export const PHRASES: Phrase[] = [
     note: "Show it on your face too. In ASL the face carries the feeling." },
   { id: "not-happy", signs: ["not", "happy"], english: "Not happy.",
     note: "NOT comes before the word it changes, and you shake your head a little." },
+  { id: "girl-sad", signs: ["girl", "sad"], english: "The girl is sad.",
+    note: "Who comes first, then how they feel. Let your face look sad as you sign it." },
   { id: "tomorrow-grandma-home", signs: ["tomorrow", "grandma", "home"], english: "Tomorrow, Grandma will be home.",
     note: "Time comes first in ASL: when, then who, then what." },
 ];
@@ -117,6 +119,7 @@ export const UNITS: Unit[] = [
       { id: "pets", title: "Pets", signs: ["cat", "dog", "cute"], phrases: ["my-cat-cute"] },
       { id: "feelings", title: "Feelings", signs: ["mad", "bad", "yucky"], phrases: ["dad-mad"] },
       { id: "likes", title: "Like and not", signs: ["like", "not"], phrases: ["not-happy"] },
+      { id: "moods", title: "Sad and smiling", signs: ["sad", "cry", "smile", "dance"], phrases: ["girl-sad"] },
       { id: "review-6", title: "Review: pets and feelings", signs: [] },
     ],
   },

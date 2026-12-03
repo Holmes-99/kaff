@@ -117,4 +117,5 @@ The signer is from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-
 (MIT licence), with its textures resized and its unused face shapes removed.
 The fonts are Lemonada and Readex Pro (SIL Open Font License).
 
-A licence for this project's own code hasn't been chosen yet.
+This project's own code is released under the [MIT License](LICENSE). The
+assets credited above keep their own licences.

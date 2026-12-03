@@ -32,10 +32,12 @@ on the hand. Slow her down, or show the path her hand travels.
 
 <img src="docs/sign.png" alt="The signer pointing to her eye for the sign EYE" width="520">
 
-**Learn with songs.** Six songs people love to sign along to: I Thought I Saw
+**Learn with songs.** Nineteen songs people love to sign along to: I Thought I Saw
 Your Face Today, Mystery of Love, Happy, A Thousand Years, Love Yourself and
-Moral of the Story. The official video plays while the signer signs, and the
-lyrics run underneath. Tap any word to jump there.
+Moral of the Story, and thirteen more signed by the signer, from Treat You Better
+to Runaway. The official video plays while the signer signs, and the lyrics run
+underneath. Tap any word to jump there. Where the signer signed only part of a song,
+only that part plays, so every word you hear is signed.
 
 **Choose who signs.** Hana, Lina or Maya.
 
@@ -57,7 +59,9 @@ Letters and numbers aren't in PopSign, so Kaff builds them by hand from the
 standard ASL handshapes, joint by joint.
 
 The song performances follow signers who shared their covers with Kaff (see
-[Credits](#credits)).
+[Credits](#credits)). the signer sings her covers herself, at her own pace, with each
+word captioned as she signs it. Kaff matches her captions to the words heard in
+the original recording, then plays her signing stretched to the original's timing.
 
 The signs have not yet been reviewed by a Deaf signer. If you sign fluently and
 see something wrong, please [open an issue](https://github.com/Holmes-99/kaff/issues).
@@ -84,6 +88,19 @@ by Georgia Tech, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 | A Thousand Years | an anonymous signer |
 | Love Yourself | an anonymous signer |
 | Moral of the Story | an anonymous signer |
+| Prom Queen | an anonymous signer |
+| blue | an anonymous signer |
+| From The Start | an anonymous signer |
+| Remember Me | an anonymous signer |
+| bloodstream | an anonymous signer |
+| misery. | an anonymous signer |
+| Stop The Wedding! | an anonymous signer |
+| Treat You Better | an anonymous signer |
+| we fell in love in october | an anonymous signer |
+| FALLEN ANGEL | an anonymous signer |
+| Self Aware | an anonymous signer |
+| Runaway | an anonymous signer |
+| hate that i made you love me | an anonymous signer |
 
 **Lyrics:** timed lyrics from [LRCLIB](https://lrclib.net), loaded while the song
 plays. **Music:** each song's official YouTube video.

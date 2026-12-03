@@ -456,6 +456,16 @@ main, .page-message {
   font-weight: 700;
 }
 .song-chips button[aria-pressed="true"] { background: var(--cotton); color: var(--indigo); box-shadow: var(--clay-indigo); }
+.song-chips .play-song { background: var(--fuchsia); color: #fff; box-shadow: var(--clay-deep); }
+.song-chips .play-song[aria-pressed="true"] { background: var(--cotton); color: var(--indigo); }
+.youtube {
+  aspect-ratio: 16 / 9;
+  inline-size: 100%;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #000;
+}
+.youtube iframe { display: block; inline-size: 100%; block-size: 100%; border: 0; }
 .song-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
 
 @media (hover: hover) and (pointer: fine) {

@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { SignData, SignInfo } from "./player/types";
 import { Player } from "./Player";
 import { loadSign } from "./signs";
-import { ALSO_SIGNED, listenLink, signedLink, songOf, SONGS, type Song } from "./songList";
+import { ALSO_SIGNED, signedLink, songMusic, songOf, SONGS, type Song } from "./songList";
+import { YouTube, type SongClock } from "./YouTube";
 
 /** Learn with songs: the list, or one song's page. */
 export function Songs({ openId, done, index }: { openId: string | null; done: string[]; index: SignInfo[] }) {
@@ -55,17 +56,28 @@ export function Songs({ openId, done, index }: { openId: string | null; done: st
 
 function SongPage({ song, done, index }: { song: Song; done: boolean; index: SignInfo[] }) {
   const label = (id: string) => index.find((s) => s.id === id)?.label ?? id;
-  /** One sign, or "all" for every sign in a row. */
+  const music = songMusic(song.id);
+  /** "song" to sign along with the music, "all" for the signs in a row, or one sign. */
   const [showing, setShowing] = useState<string>("all");
   const [data, setData] = useState<SignData[] | null>(null);
+  const [clock, setClock] = useState<SongClock | null>(null);
+  const [failed, setFailed] = useState(false);
+  const playing = showing === "song" && !!music;
+  const ids = useMemo(() => playing ? music!.cues.map(([id]) => id)
+    : showing === "all" ? song.signs : [showing], [playing, music, showing, song]);
+  const cues = useMemo(() => music?.cues.map(([, t]) => t) ?? [], [music]);
 
   useEffect(() => {
     let current = true;
     setData(null);
-    const ids = showing === "all" ? song.signs : [showing];
-    Promise.all(ids.map(loadSign)).then((d) => current && setData(d)).catch(() => undefined);
+    const unique = [...new Set(ids)];
+    Promise.all(unique.map(loadSign)).then((d) => {
+      if (current) setData(ids.map((id) => d[unique.indexOf(id)]));
+    }).catch(() => undefined);
     return () => { current = false; };
-  }, [showing, song]);
+  }, [ids]);
+
+  const choose = (next: string) => { setFailed(false); setShowing(next); };
 
   return (
     <main className="song">
@@ -75,23 +87,35 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
       <p className="lead">{song.about}</p>
 
       <div className="song-chips" role="group" aria-label="Choose what she signs">
-        <button type="button" aria-pressed={showing === "all"} onClick={() => setShowing("all")}>All in a row</button>
+        {music && (
+          <button type="button" className="play-song" aria-pressed={playing}
+            onClick={() => choose(playing ? "all" : "song")}>
+            {playing ? "■ Stop the song" : "▶ Play the song"}
+          </button>
+        )}
+        <button type="button" aria-pressed={showing === "all"} onClick={() => choose("all")}>All in a row</button>
         {song.signs.map((id) => (
-          <button key={id} type="button" aria-pressed={showing === id} onClick={() => setShowing(id)}>
+          <button key={id} type="button" aria-pressed={showing === id} onClick={() => choose(id)}>
             {label(id)}
           </button>
         ))}
       </div>
-      <Player signs={data} captions={showing === "all" ? song.signs.map(label) : undefined} label={`The signer is signing ${showing === "all"
-        ? song.signs.map(label).join(" ") : label(showing)}`} />
+      <Player signs={data} captions={playing || showing === "all" ? ids.map(label) : undefined}
+        music={playing ? { cues, clock } : undefined}
+        label={`The signer is signing ${ids.map(label).join(" ")}`} />
+      {playing && (failed
+        ? <p className="stage-message" role="alert">The song couldn't load. Check your connection, or try again later.</p>
+        : <YouTube videoId={music!.video} title={`${song.title} by ${song.artist}, from YouTube`}
+          onClock={setClock} onError={() => setFailed(true)} />)}
+      {playing && <p className="quiet">She signs each word as it is sung. Tap a word at the top to
+        hear that part again. The song plays from its official YouTube video.</p>}
 
       <div className="song-actions">
         <a className="primary cta" href={`#/sing/${song.id}`}>{done ? "Practise these signs again" : "Learn these signs"}</a>
-        <a href={listenLink(song)} target="_blank" rel="noreferrer">Listen to the song</a>
         <a href={signedLink(song)} target="_blank" rel="noreferrer">See it signed on TikTok</a>
       </div>
-      <p className="quiet">These are single words sung in the song, not its lyrics. Links open
-        YouTube or TikTok in a new tab.</p>
+      <p className="quiet">Kaff signs single words from the song, not its lyrics. Word timing is
+        worked out from published line timings, so a sign can land a moment early or late.</p>
     </main>
   );
 }

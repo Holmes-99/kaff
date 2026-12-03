@@ -115,7 +115,8 @@ export function App() {
             Georgia Tech (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Signer
             from <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a> (MIT).
             Fonts Lemonada and Readex Pro (SIL OFL).</p>
-          <p>Privacy: Kaff has no accounts and no tracking. Your progress stays in this browser.</p>
+          <p>Privacy: Kaff has no accounts and no tracking. Your progress stays in this browser.
+            Songs play from YouTube (youtube-nocookie.com) only after you press Play the song.</p>
         </footer>
       )}
     </div>

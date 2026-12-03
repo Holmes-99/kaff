@@ -1,4 +1,5 @@
 import type { Lesson } from "./course";
+import timings from "./songTimings.json";
 
 /**
  * A song people sign along to on TikTok and YouTube. Kaff teaches single words
@@ -16,6 +17,13 @@ export interface Song {
 }
 
 export const SONGS: Song[] = [
+  {
+    id: "mystery-of-love",
+    title: "Mystery of Love",
+    artist: "Sufjan Stevens",
+    about: "The gentle song from Call Me by Your Name, a TikTok favourite for slow signed covers. Its famous line about sorrow is signed here with SAD.",
+    signs: ["eye", "first", "kiss", "touch", "brother", "sad"],
+  },
   {
     id: "happy",
     title: "Happy",
@@ -56,13 +64,18 @@ export const ALSO_SIGNED = [
 
 export const songOf = (id: string) => SONGS.find((s) => s.id === id);
 
+/**
+ * The song's official YouTube video, and when each signed word is sung in it
+ * (sign id, seconds). Worked out from published line timings, so a word can be
+ * a moment early or late.
+ */
+export function songMusic(id: string): { video: string; cues: [string, number][] } | undefined {
+  return (timings as unknown as Record<string, { video: string; cues: [string, number][] }>)[id];
+}
+
 /** A song's words, taught like any lesson. Its id is kept apart from the path. */
 export const songLesson = (song: Song): Lesson =>
   ({ id: `song-${song.id}`, title: song.title, signs: song.signs });
 
-const search = (site: "youtube" | "tiktok", words: string) => site === "youtube"
-  ? `https://www.youtube.com/results?search_query=${encodeURIComponent(words)}`
-  : `https://www.tiktok.com/search?q=${encodeURIComponent(words)}`;
-
-export const listenLink = (s: { title: string; artist: string }) => search("youtube", `${s.title} ${s.artist}`);
-export const signedLink = (s: { title: string; artist: string }) => search("tiktok", `${s.title} ${s.artist} sign language`);
+const search = (words: string) => `https://www.tiktok.com/search?q=${encodeURIComponent(words)}`;
+export const signedLink = (s: { title: string; artist: string }) => search(`${s.title} ${s.artist} sign language`);

@@ -221,6 +221,47 @@ export class SignStage {
     return parts;
   }
 
+  /**
+   * Follow a song instead of looping. `cues` are the moments, in song seconds,
+   * when each sign's word is sung. The hand arrives just as the word starts. A
+   * sign is sped up (never slowed below 0.8) when the next word comes quickly,
+   * and the arm rests when there is a long gap. Returns the sign it is on.
+   */
+  showTimeline(time: number, cues: number[]) {
+    const lead = MOVE;
+    let i = -1;
+    while (i + 1 < cues.length && cues[i + 1] - lead <= time) i++;
+    if (i < 0 || !this.clips[i]) {
+      if (this.clips[0]) this.show(0, this.clips[0].start, 0);
+      return 0;
+    }
+    const clip = this.clips[i];
+    const recorded = clip.end - clip.start;
+    const nextStart = i + 1 < cues.length ? cues[i + 1] - lead : Infinity;
+    const room = nextStart - cues[i];
+    const rate = THREE.MathUtils.clamp(recorded / Math.max(0.1, room), 0.8, 2.5);
+    const seconds = recorded / rate;
+    const local = time - (cues[i] - lead);
+    if (local < lead) {
+      const prevEnd = i > 0 ? cues[i - 1] + (this.clips[i - 1].end - this.clips[i - 1].start) / 0.8 : -Infinity;
+      const fromRest = cues[i] - lead - prevEnd > HOLD + LOWER;
+      if (fromRest || i === 0) this.show(i, clip.start, ease(local / lead));
+      else this.move(i, ease(local / lead));
+      return i;
+    }
+    const into = local - lead;
+    if (into < seconds) {
+      this.show(i, clip.start + into * rate);
+      return i;
+    }
+    const after = into - seconds;
+    const longGap = nextStart - (cues[i] + seconds) > HOLD + LOWER + 0.3;
+    if (!longGap || after < HOLD) this.show(i, clip.end);
+    else if (after < HOLD + LOWER) this.show(i, clip.end, 1 - ease((after - HOLD) / LOWER));
+    else this.show(i, clip.end, 0);
+    return i;
+  }
+
   /** When sign `index` begins in the loop: the start of the move into it. */
   signStart(index: number, speed: number) {
     let at = 0;

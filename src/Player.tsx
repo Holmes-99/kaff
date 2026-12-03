@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SignStage, type ViewName } from "./player/SignStage";
 import type { SignData } from "./player/types";
 import { characterUrl } from "./signs";
+import type { SongClock } from "./YouTube";
 
 export type Speed = "slow" | "medium" | "real";
 
@@ -33,7 +34,7 @@ function readPath() {
  * The movement always comes from the clock, so a slow device drops frames
  * instead of stretching the sign.
  */
-export function Player({ signs, speed: startSpeed = "medium", controls = true, captions, label }: {
+export function Player({ signs, speed: startSpeed = "medium", controls = true, captions, music, label }: {
   /** One sign, or the signs of a phrase in order. */
   signs: SignData[] | null;
   /** The speed each new step starts at. The learner can change it. */
@@ -44,6 +45,8 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   label: string;
   /** One word per sign. Shown over the stage as she signs; tap one to go back to it. */
   captions?: string[];
+  /** Follow a song instead of looping: when each sign's word is sung, and the song's clock. */
+  music?: { cues: number[]; clock: SongClock | null };
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -58,6 +61,9 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   const beganRef = useRef(0);
   const rateRef = useRef(1);
   const trackRef = useRef<HTMLOListElement>(null);
+  const musicRef = useRef(music);
+  musicRef.current = music;
+  const following = !!music;
 
   // Effects follow the signs by name, so a new array of the same signs changes nothing.
   const key = signs?.map((s) => s.id).join(" ") ?? null;
@@ -125,9 +131,16 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
     let raf = 0;
     let last = -1;
     const tick = (now: number) => {
-      const at = (((now - beganRef.current) / 1000) % loop + loop) % loop;
-      stage.showLoop(at, rate);
-      const index = stage.signAt(at, rate);
+      const song = musicRef.current;
+      let index: number;
+      if (song) {
+        // The song is the clock. Before it starts she waits at rest.
+        index = stage.showTimeline(song.clock ? song.clock.time() : -1, song.cues);
+      } else {
+        const at = (((now - beganRef.current) / 1000) % loop + loop) % loop;
+        stage.showLoop(at, rate);
+        index = stage.signAt(at, rate);
+      }
       if (index !== last) setOn((last = index));
       raf = requestAnimationFrame(tick);
     };
@@ -139,6 +152,12 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   const jump = (index: number) => {
     const stage = stageRef.current;
     if (!stage) return;
+    const song = musicRef.current;
+    if (song) {
+      // Back up a moment so the word is heard from its start.
+      song.clock?.seek(song.cues[index] - 1);
+      return;
+    }
     beganRef.current = performance.now() - stage.signStart(index, rateRef.current) * 1000;
   };
 
@@ -190,12 +209,12 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
           </svg>
           Path
         </button>
-        <div className="segmented" role="group" aria-label="Speed">
+        {!following && <div className="segmented" role="group" aria-label="Speed">
           {SPEEDS.map((s) => (
             <button key={s.id} type="button" aria-pressed={speed === s.id} disabled={!shown}
               onClick={() => setSpeed(s.id)}>{s.label}</button>
           ))}
-        </div>
+        </div>}
       </div>}
     </div>
   );

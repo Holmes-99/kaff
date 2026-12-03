@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { currentLesson, LESSONS, readDone, saveDone, unlockedPhrases, unlockedSigns } from "./course";
+import { Guide } from "./Guide";
 import { Home } from "./Home";
 import { Lesson } from "./Lesson";
 import { Path } from "./Path";
@@ -106,6 +107,7 @@ export function App() {
           onOpen={(id) => go(id ? `/practice/${id}` : "/practice")} />
       )}
 
+      <Guide firstVisit={done.length === 0} />
       {!inLesson && (
         <footer className="foot">
           <p>Kaff teaches American Sign Language with a 3D signer moved by recordings of real

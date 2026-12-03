@@ -1,5 +1,856 @@
 [
  {
+  "id": "letter-a",
+  "label": "A",
+  "group": "Letters",
+  "hand": "right",
+  "note": "A fist with the thumb straight up its side.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-b",
+  "label": "B",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Fingers straight up and together, thumb folded across the palm.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-c",
+  "label": "C",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Curve the hand into a C, as if holding a cup.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-d",
+  "label": "D",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index up; the other fingertips touch the thumb, making a circle.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-e",
+  "label": "E",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Fingertips bent down to rest on the thumb, tucked across the palm.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-f",
+  "label": "F",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index and thumb tips touch in a circle; the other three fingers stand up.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-g",
+  "label": "G",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index and thumb point sideways, parallel, the rest of the hand closed.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-h",
+  "label": "H",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index and middle together, pointing sideways.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-i",
+  "label": "I",
+  "group": "Letters",
+  "hand": "right",
+  "note": "A fist with the little finger up.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-j",
+  "label": "J",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Make I, then draw a J in the air with the little finger.",
+  "seconds": 1.4,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.4
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-k",
+  "label": "K",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index up, middle angled forward, thumb tip between them.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-l",
+  "label": "L",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index up and thumb out: an L.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-m",
+  "label": "M",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Thumb tucked under the first three fingers.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-n",
+  "label": "N",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Thumb tucked under the first two fingers.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-o",
+  "label": "O",
+  "group": "Letters",
+  "hand": "right",
+  "note": "All fingertips meet the thumb in an O.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-p",
+  "label": "P",
+  "group": "Letters",
+  "hand": "right",
+  "note": "K, pointed down.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-q",
+  "label": "Q",
+  "group": "Letters",
+  "hand": "right",
+  "note": "G, pointed down.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-r",
+  "label": "R",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index and middle up and crossed.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-s",
+  "label": "S",
+  "group": "Letters",
+  "hand": "right",
+  "note": "A fist with the thumb across the front of the fingers.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-t",
+  "label": "T",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Thumb tucked between the index and middle fingers.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-u",
+  "label": "U",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index and middle up, together.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-v",
+  "label": "V",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index and middle up, apart: a V.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-w",
+  "label": "W",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index, middle and ring up and apart; the thumb holds the little finger.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-x",
+  "label": "X",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Index bent like a hook, the rest of the hand closed.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-y",
+  "label": "Y",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Thumb and little finger out, the middle three closed.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "letter-z",
+  "label": "Z",
+  "group": "Letters",
+  "hand": "right",
+  "note": "Draw a Z in the air with the index finger.",
+  "seconds": 1.4,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.4
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-0",
+  "label": "0",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "All fingertips meet the thumb in an O.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-1",
+  "label": "1",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "Index up, palm towards you.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-2",
+  "label": "2",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "Index and middle up and apart, palm towards you.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-3",
+  "label": "3",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "Thumb, index and middle up, palm towards you.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-4",
+  "label": "4",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "Four fingers up and apart, thumb folded in, palm towards you.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-5",
+  "label": "5",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "All five fingers spread, palm towards you.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-6",
+  "label": "6",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "Thumb touches the little fingertip; the others stand up.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-7",
+  "label": "7",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "Thumb touches the ring fingertip.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-8",
+  "label": "8",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "Thumb touches the middle fingertip.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-9",
+  "label": "9",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "Thumb touches the index fingertip.",
+  "seconds": 1.1,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.1
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
+  "id": "number-10",
+  "label": "10",
+  "group": "Numbers",
+  "hand": "right",
+  "note": "Thumb up from a fist, and twist the wrist side to side.",
+  "seconds": 1.3,
+  "fps": 30,
+  "tracked": [
+   0,
+   1.3
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "Kaff",
+   "by": "Built by hand from the ASL manual alphabet and number signs",
+   "licence": "MIT",
+   "file": "tools/build_letters.mjs",
+   "clipStart": 0,
+   "changes": "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0)."
+  }
+ },
+ {
   "id": "hello",
   "label": "HELLO",
   "group": "Everyday",
@@ -29,7 +880,7 @@
   "hand": "right",
   "note": null,
   "seconds": 1.1917,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1333,
    1.0583
@@ -215,7 +1066,7 @@
   "seconds": 1.8103,
   "fps": 29.829,
   "tracked": [
-   0.0,
+   0,
    1.8103
   ],
   "foundPct": 98,
@@ -225,7 +1076,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "happy/gtsignstudy4a.8038-happy-2023_01_25_19_53_34.074-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -331,7 +1182,7 @@
   "fps": 29.89,
   "tracked": [
    0.1334,
-   1.0
+   1
   ],
   "foundPct": 100,
   "reviewed": false,
@@ -353,7 +1204,7 @@
   "seconds": 1.6333,
   "fps": 30.001,
   "tracked": [
-   0.0,
+   0,
    1.6333
   ],
   "foundPct": 100,
@@ -363,7 +1214,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "orange/gtsignstudy4a.8036-orange-2023_01_28_13_58_21.371-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -397,7 +1248,7 @@
   "hand": "right",
   "note": null,
   "seconds": 1.3666,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1333,
    1.225
@@ -524,7 +1375,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "aunt/gtsignstudy4a.8039-aunt-2023_01_25_14_18_52.693-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -639,7 +1490,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "weus/gtsignstudy4a.8036-weus-2023_01_25_22_38_30.028-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -788,7 +1639,7 @@
   "hand": "left",
   "note": "This signer uses their left hand.",
   "seconds": 0.7,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1333,
    0.5667
@@ -800,7 +1651,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "dog/gtsignstudy4a.8037-dog-2023_01_28_19_24_04.565-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -882,7 +1733,7 @@
   "seconds": 1.7767,
   "fps": 29.831,
   "tracked": [
-   0.0,
+   0,
    1.7767
   ],
   "foundPct": 100,
@@ -892,7 +1743,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "like/gtsignstudy4a.8038-like-2023_01_25_17_00_14.257-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -972,7 +1823,7 @@
   "hand": "right",
   "note": null,
   "seconds": 1.9,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1334,
    1.8334
@@ -1053,7 +1904,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "later/gtsignstudy4a.8037-later-2023_01_28_13_56_04.330-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -1156,7 +2007,7 @@
   "hand": "left",
   "note": "This signer uses their left hand. Usually signed with both hands. This recording shows one.",
   "seconds": 0.8667,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1334,
    0.7334
@@ -1179,7 +2030,7 @@
   "hand": "right",
   "note": null,
   "seconds": 1.3667,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1334,
    1.3334
@@ -1248,7 +2099,7 @@
   "hand": "right",
   "note": null,
   "seconds": 1.6667,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1334,
    1.5334
@@ -1296,7 +2147,7 @@
   "seconds": 1.9779,
   "fps": 29.83,
   "tracked": [
-   0.0,
+   0,
    1.9779
   ],
   "foundPct": 100,
@@ -1306,7 +2157,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "story/gtsignstudy4a.8038-story-2023_01_26_11_11_03.084-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -1317,7 +2168,7 @@
   "hand": "right",
   "note": "Usually two fingers fall from the other hand's palm. This recording shows one hand.",
   "seconds": 1.3666,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1333,
    1.2333
@@ -1363,7 +2214,7 @@
   "hand": "right",
   "note": null,
   "seconds": 1.3666,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1333,
    1.2333
@@ -1480,7 +2331,7 @@
   "seconds": 1.6667,
   "fps": 29.999,
   "tracked": [
-   0.0,
+   0,
    1.6667
   ],
   "foundPct": 100,
@@ -1490,7 +2341,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "kiss/gtsignstudy4a.8038-kiss-2023_01_27_13_47_53.376-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -1501,7 +2352,7 @@
   "hand": "right",
   "note": "Usually the middle finger touches the back of the other hand. This recording shows one hand.",
   "seconds": 1.5833,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.125,
    1.45
@@ -1513,7 +2364,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "touch/gtsignstudy4a.8039-touch-2023_01_25_22_09_47.142-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -1547,7 +2398,7 @@
   "hand": "right",
   "note": "Usually signed with both hands. This recording shows one.",
   "seconds": 0.8667,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1333,
    0.7333
@@ -1595,7 +2446,7 @@
   "seconds": 2.0112,
   "fps": 29.833,
   "tracked": [
-   0.0,
+   0,
    2.0112
   ],
   "foundPct": 97,
@@ -1605,7 +2456,7 @@
    "by": "Georgia Tech",
    "licence": "CC BY 4.0",
    "file": "head/gtsignstudy4a.8033-head-2023_01_29_11_59_29.438-0.mp4",
-   "clipStart": 0.0,
+   "clipStart": 0,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
  },
@@ -1616,7 +2467,7 @@
   "hand": "right",
   "note": null,
   "seconds": 1.3,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1334,
    1.1667
@@ -1639,10 +2490,10 @@
   "hand": "left",
   "note": "This signer uses their left hand.",
   "seconds": 1.1333,
-  "fps": 30.0,
+  "fps": 30,
   "tracked": [
    0.1333,
-   1.0
+   1
   ],
   "foundPct": 100,
   "reviewed": false,

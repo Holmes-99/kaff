@@ -52,16 +52,22 @@ export function Practice({ unlocked, phrases, index, openId, onOpen }: {
             <p className="step-note">Signed <strong className="gloss">
               {openPhrase.signs.map(label).join(" ")}</strong>. {openPhrase.note}</p>
           )}
-          {openSign && data?.[0] && <p className="step-note">{startHint(data[0])}</p>}
+          {openSign && data?.[0] && <p className="step-note">
+            {openSign.group === "Letters" || openSign.group === "Numbers" ? openSign.note : startHint(data[0])}</p>}
           <Player signs={data} captions={openPhrase?.signs.map(label)} label={`The signer is signing ${openPhrase
             ? openPhrase.signs.map(label).join(" ") : openSign?.label}`} />
           {data && (
             <details className="about">
               <summary>About {data.length > 1 ? "these recordings" : "this recording"}</summary>
-              <p><strong>Not checked by a fluent Deaf signer yet.</strong> Each sign is one person's
-                version, tracked from video, so fingers and depth can be off.
+              <p><strong>Not checked by a fluent Deaf signer yet.</strong> Each word sign is one person's
+                version, tracked from video, so fingers and depth can be off. Letters and numbers are built
+                by hand from the standard ASL handshapes.
                 {data.length > 1 && " A phrase joins separate recordings, so real signers flow it together more smoothly."}</p>
-              {data.map((sign) => (
+              {data.map((sign) => sign.source.dataset === "Kaff" ? (
+                <p key={sign.id}>{sign.label}: built by hand for Kaff. The arm and face come from one moment
+                  of BYE in <a href="https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html">PopSign
+                  v1.0</a> by Georgia Tech, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+              ) : (
                 <p key={sign.id}>{sign.note && `${sign.note} `}{sign.label}: from{" "}
                   <a href="https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html">
                     {sign.source.dataset}</a> by {sign.source.by},{" "}
@@ -72,16 +78,23 @@ export function Practice({ unlocked, phrases, index, openId, onOpen }: {
           )}
         </section>
       )}
-      <h2 className="list-title">Signs</h2>
-      <ul className="sign-grid" aria-label="Your signs">
-        {signs.map((s) => (
-          <li key={s.id}>
-            <button type="button" aria-current={s.id === openId} onClick={() => onOpen(s.id)}>
-              {s.label}
-            </button>
-          </li>
+      {([["Letters", signs.filter((s) => s.group === "Letters")],
+        ["Numbers", signs.filter((s) => s.group === "Numbers")],
+        ["Signs", signs.filter((s) => s.group !== "Letters" && s.group !== "Numbers")]] as const)
+        .filter(([, list]) => list.length > 0).map(([title, list]) => (
+          <section key={title} aria-label={`Your ${title.toLowerCase()}`}>
+            <h2 className="list-title">{title}</h2>
+            <ul className={`sign-grid${title === "Signs" ? "" : " letter-grid"}`}>
+              {list.map((s) => (
+                <li key={s.id}>
+                  <button type="button" aria-current={s.id === openId} onClick={() => onOpen(s.id)}>
+                    {s.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
       {phrases.length > 0 && (
         <>
           <h2 className="list-title">Phrases</h2>

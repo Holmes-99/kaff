@@ -1,7 +1,9 @@
 import type { SignData } from "./player/types";
 
-// The course: units of short lessons, each unlocking the next. Every sign here
-// has a real recording in public/signs.
+// The course: units of short lessons, each unlocking the next. It starts, as
+// learning any language does, with the alphabet and then numbers. Every sign
+// is in public/signs: words are recordings of real signers, letters and
+// numbers are built by hand (tools/build_letters.mjs).
 
 export interface Lesson {
   id: string;
@@ -54,7 +56,8 @@ export const PHRASES: Phrase[] = [
 ];
 
 /** A sign name as plain English words to read aloud: THANK YOU -> thank you. */
-export const spoken = (label: string) => label.toLowerCase().replace(" / ", " or ");
+export const spoken = (label: string) =>
+  /^([A-Z]|\d+)$/.test(label) ? label : label.toLowerCase().replace(" / ", " or ");
 
 export function phraseOf(id: string): Phrase | undefined {
   return PHRASES.find((p) => p.id === id);
@@ -66,6 +69,25 @@ export interface Unit {
 }
 
 export const UNITS: Unit[] = [
+  {
+    title: "The alphabet",
+    lessons: [
+      { id: "abc", title: "A to E", signs: ["letter-a", "letter-b", "letter-c", "letter-d", "letter-e"] },
+      { id: "fghij", title: "F to J", signs: ["letter-f", "letter-g", "letter-h", "letter-i", "letter-j"] },
+      { id: "klmno", title: "K to O", signs: ["letter-k", "letter-l", "letter-m", "letter-n", "letter-o"] },
+      { id: "pqrst", title: "P to T", signs: ["letter-p", "letter-q", "letter-r", "letter-s", "letter-t"] },
+      { id: "uvwxyz", title: "U to Z", signs: ["letter-u", "letter-v", "letter-w", "letter-x", "letter-y", "letter-z"] },
+      { id: "review-abc", title: "Review: the alphabet", signs: [] },
+    ],
+  },
+  {
+    title: "Numbers",
+    lessons: [
+      { id: "count-5", title: "0 to 5", signs: ["number-0", "number-1", "number-2", "number-3", "number-4", "number-5"] },
+      { id: "count-10", title: "6 to 10", signs: ["number-6", "number-7", "number-8", "number-9", "number-10"] },
+      { id: "review-numbers", title: "Review: numbers", signs: [] },
+    ],
+  },
   {
     title: "Greetings",
     lessons: [

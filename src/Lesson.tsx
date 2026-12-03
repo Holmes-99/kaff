@@ -37,26 +37,37 @@ function order(item: string): Step {
   return { kind: "order", item, tiles };
 }
 
-function buildSteps(lesson: LessonData, learned: string[], allSigns: string[]): Step[] {
+/**
+ * What kind of thing an item is: a letter, a number, a word or a phrase. Wrong
+ * choices are always the same kind, so a letter is never told apart from a word.
+ */
+type Kind = (id: string) => string;
+
+const REVIEW_SIZE = 12;
+
+function buildSteps(lesson: LessonData, learned: string[], allSigns: string[], kindOf: Kind): Step[] {
   const own = quizItems(lesson);
   const met = [...new Set([...own, ...learned])];
-  const signPool = met.filter((x) => !phraseOf(x));
-  const signsToCheck = signPool.length >= 2 ? signPool : allSigns;
+  const alike = (pool: string[], item: string) => pool.filter((x) => kindOf(x) === kindOf(item));
+  const toCheck = (item: string) => {
+    const pool = alike(met, item);
+    return pool.length >= 2 ? pool : alike(allSigns, item);
+  };
   const steps: Step[] = [
-    ...lesson.signs.flatMap((item) => [{ kind: "meet", item }, check(item, signsToCheck)] as Step[]),
+    ...lesson.signs.flatMap((item) => [{ kind: "meet", item }, check(item, toCheck(item))] as Step[]),
     ...(lesson.phrases ?? []).flatMap((item) => [{ kind: "phrase", item }, order(item)] as Step[]),
   ];
-  // Wrong choices are the same kind of thing: signs for a sign, phrases for a phrase.
-  // They come from what was met so far, or the whole course early on.
+  // Wrong choices are the same kind of thing. They come from what was met so
+  // far, or the whole course early on.
   const choices = (item: string) => {
-    const isPhrase = !!phraseOf(item);
-    const all = isPhrase ? PHRASES.map((p) => p.id) : allSigns;
-    const same = met.filter((x) => !!phraseOf(x) === isPhrase);
-    return same.length >= 3 ? same : all;
+    const same = alike(met, item);
+    return same.length >= 3 ? same : alike([...allSigns, ...PHRASES.map((p) => p.id)], item);
   };
   // One earlier sign comes back, so older signs stay fresh.
   const older = shuffle(learned.filter((s) => !own.includes(s) && !phraseOf(s))).slice(0, 1);
-  return [...steps, ...shuffle([...own, ...older]).map((s) => quiz(s, choices(s)))];
+  // A review asks about a dozen of the unit's items, a different dozen each time.
+  const asked = lesson.signs.length === 0 && !lesson.phrases?.length ? shuffle(own).slice(0, REVIEW_SIZE) : own;
+  return [...steps, ...shuffle([...asked, ...older]).map((s) => quiz(s, choices(s)))];
 }
 
 export function Lesson({ lesson, index, learned, onFinish, onClose }: {
@@ -68,7 +79,12 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
   onClose: () => void;
 }) {
   const allSigns = index.map((s) => s.id);
-  const [steps, setSteps] = useState<Step[]>(() => buildSteps(lesson, learned, allSigns));
+  const kindOf = (id: string) => {
+    if (phraseOf(id)) return "phrase";
+    const group = index.find((s) => s.id === id)?.group;
+    return group === "Letters" ? "letter" : group === "Numbers" ? "number" : "sign";
+  };
+  const [steps, setSteps] = useState<Step[]>(() => buildSteps(lesson, learned, allSigns, kindOf));
   const [at, setAt] = useState(0);
   /** The chosen option in a quiz, or "yes" / "no" in a check. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -112,9 +128,9 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
   /** A wrong answer comes back at the end of the lesson, freshly mixed. */
   const missed = () => {
     setMistakes((n) => n + 1);
-    const pool = [...new Set([...quizItems(lesson), ...learned])].filter((x) => !phraseOf(x));
+    const pool = [...new Set([...quizItems(lesson), ...learned])].filter((x) => kindOf(x) === kindOf(step.item));
     const retry: Step = step.kind === "quiz" ? { ...step, options: shuffle(step.options) }
-      : step.kind === "check" ? check(step.item, pool.length >= 2 ? pool : allSigns)
+      : step.kind === "check" ? check(step.item, pool.length >= 2 ? pool : allSigns.filter((x) => kindOf(x) === kindOf(step.item)))
       : step.kind === "order" ? order(step.item) : step;
     setSteps((list) => [...list, retry]);
   };
@@ -152,7 +168,7 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
         <h1 ref={headingRef} tabIndex={-1}>Lesson complete</h1>
         {newItems.length > 0
           ? <p>New: {newItems.join(", ")}.</p>
-          : <p>You reviewed {quizItems(lesson).length} signs and phrases.</p>}
+          : <p>You reviewed {Math.min(REVIEW_SIZE, quizItems(lesson).length)} of this unit's signs and phrases.</p>}
         <p className="quiet">{mistakes === 0 ? "No mistakes."
           : `${mistakes} wrong ${mistakes === 1 ? "answer" : "answers"}, each one asked again until you got it.`}</p>
         <button type="button" className="primary" onClick={onFinish}>
@@ -163,11 +179,12 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
   }
 
   const heading = {
-    meet: `New sign: ${label(step.item)}`,
+    meet: `New ${kindOf(step.item)}: ${label(step.item)}`,
     phrase: `New phrase: “${label(step.item)}”`,
     check: `Is she signing ${label(step.item)}?`,
     order: `Put “${label(step.item)}” in ASL order`,
-    quiz: phrase ? "What does this phrase mean?" : "What does this sign mean?",
+    quiz: phrase ? "What does this phrase mean?" : kindOf(step.item) === "sign" ? "What does this sign mean?"
+      : `Which ${kindOf(step.item)} is this?`,
   }[step.kind];
   const playerLabel = step.kind === "quiz" || (step.kind === "check" && !answered)
     ? `The signer is signing a ${phrase ? "phrase" : "word"} to guess`
@@ -199,7 +216,7 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
         {(step.kind === "meet" || step.kind === "phrase") && <Say text={english(step.item)} />}
       </div>
       {step.kind === "meet" && first && (
-        <p className="step-note">{startHint(first)} Tap Slow and sign it along with her.</p>
+        <p className="step-note">{kindOf(step.item) === "sign" ? startHint(first) : first.note} Tap Slow and sign it along with her.</p>
       )}
       {step.kind === "phrase" && phrase && (
         <p className="step-note">

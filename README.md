@@ -23,10 +23,16 @@ Every unit ends with a review lesson. **Practice** lists every sign and phrase
 you have unlocked, so you can go back to any of them.
 
 **Learn with songs** picks songs people often sign along to on TikTok and
-YouTube (Happy, A Thousand Years, Love Yourself and Moral of the Story). Each
-song teaches the signs for a few single words sung in it, as a short lesson,
-and links out to the song and to signed covers. Kaff never shows lyrics or plays
-the music, because both are copyrighted.
+YouTube (Mystery of Love, Happy, A Thousand Years, Love Yourself and Moral of
+the Story). Each song teaches the signs for a few single words sung in it, as a
+short lesson. **Play the song** plays the official YouTube video in the page and
+the signer signs each word as it is sung; tapping a word in the captions moves
+the song back to it. Kaff never copies the music or shows the lyrics: it embeds
+YouTube's player (from youtube-nocookie.com, only after you press play) and
+keeps only when each signed word is sung, in `src/songTimings.json`. Those
+times come from published line timings ([LRCLIB](https://lrclib.net)) or the
+video's own captions, spread across each line, so a sign can land a moment early
+or late.
 
 Between signs the arm rises from rest and lowers again, and in a phrase the hand
 moves smoothly from one sign into the next. The signer breathes, blinks and
@@ -94,7 +100,7 @@ repository because they show people's faces.
 - No letters or numbers: the source has no recordings of them.
 - Left out after checking: YES and YELLOW (wrong hand shape in 3D), WHITE (unusual
   form) WHO (hand tracked in under 80% of frames) THINK (the hand misses the forehead), and
-  WAIT, PERSON and SAY (no usable clip in the part downloaded).
+  WAIT, PERSON, SAY, FIND (no usable clip in the part downloaded) and FEET (looks fingerspelled).
 - NO is the least precise sign, because its fast finger snap is hard to track.
 - Each recording shows one person's version. Nothing is mirrored.
 - A sign may start or end too early or too late.

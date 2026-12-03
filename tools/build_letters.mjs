@@ -46,7 +46,7 @@ const L = len(local[9]); // wrist to middle knuckle
 const A = [1, 0, 0], UP = [0, 1, 0], N = [0, 0, 1];
 
 const CHAINS = { index: [5, 6, 7, 8], middle: [9, 10, 11, 12], ring: [13, 14, 15, 16], pinky: [17, 18, 19, 20] };
-const SPREAD = { index: 1, middle: 0, ring: -0.8, pinky: -1.8 };
+const SPREAD = { index: 1, middle: -0.4, ring: -1, pinky: -1.8 };
 
 /** Finger states: knuckle, middle and end joint bends in degrees, towards the palm. */
 const F = {
@@ -156,11 +156,11 @@ const HANDS = {
   c: shape({ index: "curve", middle: "curve", ring: "curve", pinky: "curve", spread: 0.5, thumb: T.gap }),
   d: shape({ index: "up", middle: "round", ring: "round", pinky: "round", thumb: T.touch(12) }),
   e: shape({ index: "claw", middle: "claw", ring: "claw", pinky: "claw", spread: 0.5, thumb: T.underTips }),
-  f: shape({ index: "round", middle: "up", ring: "up", pinky: "up", spread: 3, thumb: T.touch(8) }),
+  f: shape({ index: "round", middle: "up", ring: "up", pinky: "up", spread: 6, thumb: T.touch(8) }),
   g: shape({ index: "up", thumb: T.alongIndex }),
   h: shape({ index: "up", middle: "up", spread: 0.5, thumb: T.holdRing }),
   i: shape({ pinky: "up", thumb: T.overFist }),
-  k: shape({ index: "up", middle: [35, 0, 0], spread: 3, thumb: T.betweenUp }),
+  k: shape({ index: "up", middle: [35, 0, 0], spread: 6, thumb: T.betweenUp }),
   l: shape({ index: "up", thumb: T.out }),
   m: shape({ index: "drape", middle: "drape", ring: "drape", thumb: T.between(14, 18) }),
   n: shape({ index: "drape", middle: "drape", thumb: T.between(10, 14) }),
@@ -169,17 +169,17 @@ const HANDS = {
   s: shape({ thumb: T.overFist }),
   t: shape({ index: [70, 100, 50], thumb: T.between(6, 10) }),
   u: shape({ index: "up", middle: "up", spread: 0.4, thumb: T.holdRing }),
-  v: shape({ index: "up", middle: "up", spread: 5, thumb: T.holdRing }),
-  w: shape({ index: "up", middle: "up", ring: "up", spread: 4, thumb: T.touch(20, 0.02) }),
+  v: shape({ index: "up", middle: "up", spread: 14, thumb: T.holdRing }),
+  w: shape({ index: "up", middle: "up", ring: "up", spread: 9, thumb: T.touch(20, 0.02) }),
   x: shape({ index: "hook", thumb: T.holdMiddle }),
-  y: shape({ pinky: "up", spread: 6, thumb: T.out }),
-  4: shape({ index: "up", middle: "up", ring: "up", pinky: "up", spread: 3.5, thumb: T.across }),
-  5: shape({ index: "up", middle: "up", ring: "up", pinky: "up", spread: 5, thumb: T.out }),
-  3: shape({ index: "up", middle: "up", spread: 4.5, thumb: T.out }),
-  6: shape({ index: "up", middle: "up", ring: "up", pinky: "bend", spread: 3.5, thumb: T.touch(20) }),
-  7: shape({ index: "up", middle: "up", ring: "bend", pinky: "up", spread: 3.5, thumb: T.touch(16) }),
-  8: shape({ index: "up", middle: "bend", ring: "up", pinky: "up", spread: 3.5, thumb: T.touch(12) }),
-  9: shape({ index: "bend", middle: "up", ring: "up", pinky: "up", spread: 3.5, thumb: T.touch(8) }),
+  y: shape({ pinky: "up", spread: 10, thumb: T.out }),
+  4: shape({ index: "up", middle: "up", ring: "up", pinky: "up", spread: 6, thumb: T.across }),
+  5: shape({ index: "up", middle: "up", ring: "up", pinky: "up", spread: 10, thumb: T.out }),
+  3: shape({ index: "up", middle: "up", spread: 12, thumb: T.out }),
+  6: shape({ index: "up", middle: "up", ring: "up", pinky: "bend", spread: 7, thumb: T.touch(20) }),
+  7: shape({ index: "up", middle: "up", ring: "bend", pinky: "up", spread: 7, thumb: T.touch(16) }),
+  8: shape({ index: "up", middle: "bend", ring: "up", pinky: "up", spread: 7, thumb: T.touch(12) }),
+  9: shape({ index: "bend", middle: "up", ring: "up", pinky: "up", spread: 7, thumb: T.touch(8) }),
 };
 HANDS.j = HANDS.i;
 HANDS.z = shape({ index: "up", thumb: T.holdMiddle });

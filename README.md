@@ -67,8 +67,8 @@ Then open http://localhost:5180. `npm run build` creates a static site in `dist/
    `?view=mine` for other views. Compare each sign with the same moments in its
    video, and **zoom in on any contact points**.
 
-Learners choose who signs: Lina, Maya, Salma or Omar, Microsoft Rocketbox's
-Female_Adult_01, Female_Adult_02, Female_Adult_06 and Male_Adult_04.
+Learners choose who signs: Lina or Maya, Microsoft Rocketbox's Female_Adult_01
+and Female_Adult_02.
 `tools/shrink_textures.py` (Pillow) turns each one's textures into small web
 images, then `tools/build_signer.py` builds `public/signers/signer-<id>.glb` in
 Blender. Each model carries its own face measurements; the hand measurements in

@@ -11,7 +11,10 @@ import { loadSign } from "./signs";
 type Step =
   | { kind: "meet"; item: string }
   | { kind: "phrase"; item: string }
-  | { kind: "copy"; item: string }
+  /** "Is she signing X?" She signs `shown`, which is the item or another sign. */
+  | { kind: "check"; item: string; shown: string }
+  /** Tap a phrase's signs into ASL order. */
+  | { kind: "order"; item: string; tiles: string[] }
   | { kind: "quiz"; item: string; options: string[] };
 
 function quiz(item: string, pool: string[]): Step {
@@ -19,19 +22,37 @@ function quiz(item: string, pool: string[]): Step {
   return { kind: "quiz", item, options: shuffle([item, ...others]) };
 }
 
+function check(item: string, pool: string[]): Step {
+  const others = pool.filter((s) => s !== item);
+  const shown = others.length > 0 && Math.random() < 0.5
+    ? others[Math.floor(Math.random() * others.length)] : item;
+  return { kind: "check", item, shown };
+}
+
+function order(item: string): Step {
+  const signs = phraseOf(item)!.signs;
+  let tiles = shuffle(signs);
+  // Never hand out the answer already in order.
+  for (let tries = 0; tiles.join() === signs.join() && tries < 10; tries++) tiles = shuffle(signs);
+  return { kind: "order", item, tiles };
+}
+
 function buildSteps(lesson: LessonData, learned: string[], allSigns: string[]): Step[] {
-  const steps: Step[] = [
-    ...lesson.signs.flatMap((item) => [{ kind: "meet", item }, { kind: "copy", item }] as Step[]),
-    ...(lesson.phrases ?? []).flatMap((item) => [{ kind: "phrase", item }, { kind: "copy", item }] as Step[]),
-  ];
   const own = quizItems(lesson);
+  const met = [...new Set([...own, ...learned])];
+  const signPool = met.filter((x) => !phraseOf(x));
+  const signsToCheck = signPool.length >= 2 ? signPool : allSigns;
+  const steps: Step[] = [
+    ...lesson.signs.flatMap((item) => [{ kind: "meet", item }, check(item, signsToCheck)] as Step[]),
+    ...(lesson.phrases ?? []).flatMap((item) => [{ kind: "phrase", item }, order(item)] as Step[]),
+  ];
   // Wrong choices are the same kind of thing: signs for a sign, phrases for a phrase.
   // They come from what was met so far, or the whole course early on.
   const choices = (item: string) => {
     const isPhrase = !!phraseOf(item);
     const all = isPhrase ? PHRASES.map((p) => p.id) : allSigns;
-    const met = [...new Set([...own, ...learned])].filter((x) => !!phraseOf(x) === isPhrase);
-    return met.length >= 3 ? met : all;
+    const same = met.filter((x) => !!phraseOf(x) === isPhrase);
+    return same.length >= 3 ? same : all;
   };
   // One earlier sign comes back, so older signs stay fresh.
   const older = shuffle(learned.filter((s) => !own.includes(s) && !phraseOf(s))).slice(0, 1);
@@ -46,10 +67,13 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
   onFinish: () => void;
   onClose: () => void;
 }) {
-  const [steps, setSteps] = useState<Step[]>(() =>
-    buildSteps(lesson, learned, index.map((s) => s.id)));
+  const allSigns = index.map((s) => s.id);
+  const [steps, setSteps] = useState<Step[]>(() => buildSteps(lesson, learned, allSigns));
   const [at, setAt] = useState(0);
+  /** The chosen option in a quiz, or "yes" / "no" in a check. */
   const [picked, setPicked] = useState<string | null>(null);
+  /** Tiles placed so far in an order step, as positions in `tiles`. */
+  const [built, setBuilt] = useState<number[]>([]);
   const [mistakes, setMistakes] = useState(0);
   const [signs, setSigns] = useState<SignData[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -63,34 +87,61 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
   const label = (id: string) => phraseOf(id)?.english ?? signLabel(id);
   const english = (id: string) => phraseOf(id)?.english ?? spoken(signLabel(id));
   const gloss = (id: string) => (phraseOf(id)?.signs ?? [id]).map(signLabel).join(" ");
+  const playing = step.kind === "check" ? step.shown : step.item;
 
   useEffect(() => {
     if (finished) return;
     let current = true;
     setSigns(null);
     setFailed(false);
-    Promise.all((phraseOf(step.item)?.signs ?? [step.item]).map(loadSign))
+    Promise.all((phraseOf(playing)?.signs ?? [playing]).map(loadSign))
       .then((data) => current && setSigns(data))
       .catch(() => current && setFailed(true));
     return () => { current = false; };
-  }, [step.item, finished]);
+  }, [playing, at, finished]);
 
   // Each new step starts at its heading, for keyboard and screen reader users.
   useEffect(() => headingRef.current?.focus(), [at]);
 
   const next = () => {
     setPicked(null);
+    setBuilt([]);
     setAt((n) => n + 1);
   };
 
+  /** A wrong answer comes back at the end of the lesson, freshly mixed. */
+  const missed = () => {
+    setMistakes((n) => n + 1);
+    const pool = [...new Set([...quizItems(lesson), ...learned])].filter((x) => !phraseOf(x));
+    const retry: Step = step.kind === "quiz" ? { ...step, options: shuffle(step.options) }
+      : step.kind === "check" ? check(step.item, pool.length >= 2 ? pool : allSigns)
+      : step.kind === "order" ? order(step.item) : step;
+    setSteps((list) => [...list, retry]);
+  };
+
+  const answered = step.kind === "order"
+    ? built.length === step.tiles.length
+    : picked !== null;
+  const correct = !answered ? false
+    : step.kind === "quiz" ? picked === step.item
+    : step.kind === "check" ? (picked === "yes") === (step.shown === step.item)
+    : step.kind === "order" ? built.map((i) => step.tiles[i]).join() === phrase!.signs.join()
+    : true;
+
   const pick = (option: string) => {
-    if (picked || step.kind !== "quiz") return;
+    if (picked || (step.kind !== "quiz" && step.kind !== "check")) return;
     setPicked(option);
-    if (option !== step.item) {
-      setMistakes((n) => n + 1);
-      // Missed questions come back at the end, with fresh choices.
-      setSteps((list) => [...list, { ...step, options: shuffle(step.options) }]);
-    }
+    const right = step.kind === "quiz" ? option === step.item
+      : (option === "yes") === (step.shown === step.item);
+    if (!right) missed();
+  };
+
+  const place = (tile: number) => {
+    if (step.kind !== "order" || answered || built.includes(tile)) return;
+    const now = [...built, tile];
+    setBuilt(now);
+    if (now.length === step.tiles.length
+      && now.map((i) => step.tiles[i]).join() !== phrase!.signs.join()) missed();
   };
 
   if (finished) {
@@ -111,17 +162,25 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
     );
   }
 
-  const correct = picked !== null && step.kind === "quiz" && picked === step.item;
   const heading = {
     meet: `New sign: ${label(step.item)}`,
     phrase: `New phrase: “${label(step.item)}”`,
-    copy: "Your turn",
+    check: `Is she signing ${label(step.item)}?`,
+    order: `Put “${label(step.item)}” in ASL order`,
     quiz: phrase ? "What does this phrase mean?" : "What does this sign mean?",
   }[step.kind];
-  const playerLabel = step.kind === "quiz"
-    ? `The signer is signing the ${phrase ? "phrase" : "word"} to guess`
-    : `The signer is signing ${gloss(step.item)}`;
+  const playerLabel = step.kind === "quiz" || (step.kind === "check" && !answered)
+    ? `The signer is signing a ${phrase ? "phrase" : "word"} to guess`
+    : `The signer is signing ${gloss(playing)}`;
+  const result = !answered ? ""
+    : step.kind === "check"
+      ? `${correct ? "Correct!" : "Not quite."} That was ${label(step.shown)}${
+        step.shown === step.item ? "." : `, not ${label(step.item)}.`}`
+    : step.kind === "order"
+      ? correct ? "Correct!" : `Not quite. In ASL it's ${gloss(step.item)}.`
+    : correct ? "Correct!" : `Not quite. This is “${label(step.item)}”.`;
   const first = signs?.[0];
+  const asks = step.kind === "quiz" || step.kind === "check" || step.kind === "order";
 
   return (
     <main className="lesson">
@@ -139,20 +198,21 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
         <h1 ref={headingRef} tabIndex={-1} className="step-title">{heading}</h1>
         {(step.kind === "meet" || step.kind === "phrase") && <Say text={english(step.item)} />}
       </div>
-      {step.kind === "meet" && first && <p className="step-note">{startHint(first)} Watch it a few times.</p>}
+      {step.kind === "meet" && first && (
+        <p className="step-note">{startHint(first)} Tap Slow and sign it along with her.</p>
+      )}
       {step.kind === "phrase" && phrase && (
         <p className="step-note">
           Signed <strong className="gloss">{gloss(step.item)}</strong>. {phrase.note}
         </p>
       )}
-      {step.kind === "copy" && (
-        <p className="step-note">Now slower. Sign <strong className="gloss">{gloss(step.item)}</strong> with
-          your own hands, along with her. Turn on Path to see how the hand moves.</p>
+      {step.kind === "order" && (
+        <p className="step-note">Watch her, then tap the signs in the order she signs them.</p>
       )}
 
       {failed
         ? <p className="stage-message" role="alert">This couldn't load. Check your connection.</p>
-        : <Player signs={signs} speed={step.kind === "copy" ? "slow" : "medium"} label={playerLabel} />}
+        : <Player signs={signs} label={playerLabel} />}
 
       {step.kind === "quiz" && (
         <div className="choices" role="group" aria-label="Choose an answer">
@@ -164,14 +224,51 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
         </div>
       )}
 
-      <div className="answer" data-state={picked === null ? undefined : correct ? "right" : "wrong"}>
-        <div className="answer-line">
-          <p role="status">
-            {picked === null ? "" : correct ? "Correct!" : `Not quite. This is “${label(step.item)}”.`}
-          </p>
-          {picked !== null && <Say text={english(step.item)} />}
+      {step.kind === "check" && (
+        <div className="choices yes-no" role="group" aria-label="Choose an answer">
+          {["yes", "no"].map((o) => {
+            const right = (o === "yes") === (step.shown === step.item);
+            return (
+              <button key={o} type="button" disabled={picked !== null}
+                data-state={picked === null ? undefined : right ? "right" : o === picked ? "wrong" : undefined}
+                onClick={() => pick(o)}>{o === "yes" ? "Yes" : "No"}</button>
+            );
+          })}
         </div>
-        {(step.kind !== "quiz" || picked !== null) && (
+      )}
+
+      {step.kind === "order" && (
+        <div className="order">
+          <ol className="built" aria-label="Your order">
+            {step.tiles.map((_, slot) => {
+              const tile = built[slot];
+              return (
+                <li key={slot}>
+                  {tile === undefined
+                    ? <span className="slot" aria-label="Empty" />
+                    : <button type="button" className="tile" disabled={answered}
+                      data-state={answered ? (correct ? "right" : "wrong") : undefined}
+                      aria-label={`Remove ${signLabel(step.tiles[tile])}`}
+                      onClick={() => setBuilt(built.slice(0, slot))}>{signLabel(step.tiles[tile])}</button>}
+                </li>
+              );
+            })}
+          </ol>
+          <div className="tiles" role="group" aria-label="Signs to place">
+            {step.tiles.map((id, i) => (
+              <button key={i} type="button" className="tile" disabled={answered || built.includes(i)}
+                onClick={() => place(i)}>{signLabel(id)}</button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="answer" data-state={!answered ? undefined : correct ? "right" : "wrong"}>
+        <div className="answer-line">
+          <p role="status">{result}</p>
+          {answered && <Say text={english(step.kind === "check" ? step.shown : step.item)} />}
+        </div>
+        {(!asks || answered) && (
           <button type="button" className="primary" onClick={next} disabled={!signs && !failed}>
             Continue
           </button>

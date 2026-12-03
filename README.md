@@ -12,7 +12,9 @@ lessons in 7 units, teaching 49 signs and 12 short phrases such as MY CAT CUTE
    the side or close up on the hand (**Hand** view). **Path** draws the line the
    hand travels. **Hear it** reads the English meaning aloud; the signer herself
    stays silent, as signers do.
-2. **Copy it:** the sign slows down while you sign along.
+2. **Check it:** she signs, and you answer "Is she signing HELLO?" with yes or
+   no. For a phrase you tap its signs into ASL order. **Slow** lets you sign
+   along at any time.
 3. **Answer a quiz:** the signer signs a word and you pick what it means. Missed
    questions come back at the end of the lesson, and older signs come back in
    later lessons so they stay fresh.

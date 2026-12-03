@@ -59,8 +59,8 @@ function Tagline({ lines }: { lines: string[] }) {
 }
 
 const STEPS = [
-  { title: "Meet the sign", text: "She signs it on repeat. Turn her to see it from the side, zoom in on the hand, or switch on Path to see the line the hand draws." },
-  { title: "Sign it with her", text: "The sign slows to about a third of its speed, so you can follow along with your own hand until it feels natural." },
+  { title: "Meet the sign", text: "She signs it on repeat. Turn her to see it from the side, zoom in on the hand, switch on Path, or tap Slow and sign along." },
+  { title: "Check it straight away", text: "Right after each new sign she asks: is this HELLO, yes or no? For a phrase, you tap its signs into ASL order." },
   { title: "Test yourself", text: "She signs a word and you pick what it means. Anything you miss comes back at the end, and older signs return in later lessons." },
 ];
 

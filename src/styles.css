@@ -391,6 +391,38 @@ main, .page-message {
 .about p { max-inline-size: 60ch; }
 .about summary { min-block-size: 2.75rem; display: list-item; align-content: center; cursor: pointer; }
 
+/* Captions: one line over the top of the stage, gliding to the current word. */
+.captions {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline: 0.75rem;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem 50%;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+}
+.captions::-webkit-scrollbar { display: none; }
+.captions button {
+  min-block-size: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--turquoise-deep);
+  font: 700 1.25rem/1.4 var(--display);
+  white-space: nowrap;
+  opacity: 0.45;
+  transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1), transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.captions button[data-on="now"] { opacity: 1; transform: scale(1.12); }
+.captions button[data-on="past"] { opacity: 0.6; }
+.captions button:active { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) {
+  .captions button:hover { opacity: 0.9; }
+}
+
 /* ---------------------------------------------------------------- songs */
 
 .songs, .song { display: grid; gap: 1.25rem; align-content: start; }

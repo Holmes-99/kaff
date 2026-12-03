@@ -33,7 +33,7 @@ function readPath() {
  * The movement always comes from the clock, so a slow device drops frames
  * instead of stretching the sign.
  */
-export function Player({ signs, speed: startSpeed = "medium", controls = true, label }: {
+export function Player({ signs, speed: startSpeed = "medium", controls = true, captions, label }: {
   /** One sign, or the signs of a phrase in order. */
   signs: SignData[] | null;
   /** The speed each new step starts at. The learner can change it. */
@@ -42,6 +42,8 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, l
   controls?: boolean;
   /** What a screen reader hears, e.g. "The signer is signing a word". */
   label: string;
+  /** One word per sign. Shown over the stage as she signs; tap one to go back to it. */
+  captions?: string[];
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -51,6 +53,11 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, l
   const [speed, setSpeed] = useState<Speed>(startSpeed);
   const [path, setPath] = useState(readPath);
   const [view, setView] = useState<ViewName | null>("front");
+  /** The sign she is on, for the captions. */
+  const [on, setOn] = useState(0);
+  const beganRef = useRef(0);
+  const rateRef = useRef(1);
+  const trackRef = useRef<HTMLOListElement>(null);
 
   // Effects follow the signs by name, so a new array of the same signs changes nothing.
   const key = signs?.map((s) => s.id).join(" ") ?? null;
@@ -113,15 +120,37 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, l
     if (!key || !ready || !stage) return;
     const rate = SPEEDS.find((s) => s.id === speed)!.rate;
     const loop = stage.loopSeconds(rate);
-    const began = performance.now();
+    rateRef.current = rate;
+    beganRef.current = performance.now();
     let raf = 0;
+    let last = -1;
     const tick = (now: number) => {
-      stage.showLoop(((now - began) / 1000) % loop, rate);
+      const at = (((now - beganRef.current) / 1000) % loop + loop) % loop;
+      stage.showLoop(at, rate);
+      const index = stage.signAt(at, rate);
+      if (index !== last) setOn((last = index));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [key, ready, speed]);
+
+  /** Jump back (or forward) to a sign: the hand moves into it from where it is now. */
+  const jump = (index: number) => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    beganRef.current = performance.now() - stage.signStart(index, rateRef.current) * 1000;
+  };
+
+  // Keep the current word in the middle of the caption line, like a ticker.
+  useEffect(() => {
+    const track = trackRef.current;
+    const word = track?.children[on] as HTMLElement | undefined;
+    if (!track || !word) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    track.scrollTo({ left: word.offsetLeft - track.clientWidth / 2 + word.offsetWidth / 2,
+      behavior: still ? "auto" : "smooth" });
+  }, [on, captions]);
 
   const chooseView = (next: ViewName) => {
     setView(next);
@@ -135,6 +164,16 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, l
       <div className="stage" ref={frameRef}>
         <canvas ref={canvasRef} role="img" aria-label={label} data-ready={shown} />
         {!shown && !error && <p className="stage-message" role="status">Loading the signer…</p>}
+        {shown && captions && captions.length > 1 && (
+          <ol className="captions" ref={trackRef} aria-label="Words she signs. Choose one to see it again.">
+            {captions.map((word, i) => (
+              <li key={i}>
+                <button type="button" data-on={i === on ? "now" : i < on ? "past" : "next"}
+                  aria-current={i === on ? "true" : undefined} onClick={() => jump(i)}>{word}</button>
+              </li>
+            ))}
+          </ol>
+        )}
         {error && <p className="stage-message" role="alert">{error}</p>}
       </div>
       {controls && <div className="player-controls">

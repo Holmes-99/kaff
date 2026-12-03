@@ -212,7 +212,8 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
 
       {failed
         ? <p className="stage-message" role="alert">This couldn't load. Check your connection.</p>
-        : <Player signs={signs} label={playerLabel} />}
+        : <Player signs={signs} label={playerLabel}
+          captions={step.kind === "phrase" ? phrase?.signs.map(signLabel) : undefined} />}
 
       {step.kind === "quiz" && (
         <div className="choices" role="group" aria-label="Choose an answer">

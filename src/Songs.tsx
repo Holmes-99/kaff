@@ -82,7 +82,7 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
           </button>
         ))}
       </div>
-      <Player signs={data} label={`The signer is signing ${showing === "all"
+      <Player signs={data} captions={showing === "all" ? song.signs.map(label) : undefined} label={`The signer is signing ${showing === "all"
         ? song.signs.map(label).join(" ") : label(showing)}`} />
 
       <div className="song-actions">

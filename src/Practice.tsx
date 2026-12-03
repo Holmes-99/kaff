@@ -53,7 +53,7 @@ export function Practice({ unlocked, phrases, index, openId, onOpen }: {
               {openPhrase.signs.map(label).join(" ")}</strong>. {openPhrase.note}</p>
           )}
           {openSign && data?.[0] && <p className="step-note">{startHint(data[0])}</p>}
-          <Player signs={data} label={`The signer is signing ${openPhrase
+          <Player signs={data} captions={openPhrase?.signs.map(label)} label={`The signer is signing ${openPhrase
             ? openPhrase.signs.map(label).join(" ") : openSign?.label}`} />
           {data && (
             <details className="about">

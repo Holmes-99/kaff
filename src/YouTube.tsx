@@ -46,9 +46,11 @@ export interface SongClock {
  * times a second, so between reports the clock runs on by itself, and small
  * differences are eased out instead of jumping.
  */
-export function YouTube({ videoId, title, onClock, onError }: {
+export function YouTube({ videoId, title, part, onClock, onError }: {
   videoId: string;
   title: string;
+  /** Only this stretch of the video plays, in seconds, when the signing covers part of the song. */
+  part?: [number, number];
   onClock: (clock: SongClock | null) => void;
   onError: () => void;
 }) {
@@ -79,7 +81,7 @@ export function YouTube({ videoId, title, onClock, onError }: {
     };
     const seek = (seconds: number) => {
       if (!player) return;
-      const to = Math.max(0, seconds);
+      const to = Math.min(Math.max(part?.[0] ?? 0, seconds), (part?.[1] ?? Infinity) - 1);
       player.seekTo(to, true);
       player.playVideo();
       anchor = lastReported = shown = to;
@@ -96,7 +98,10 @@ export function YouTube({ videoId, title, onClock, onError }: {
         width: "100%",
         height: "100%",
         // Kaff shows the lyrics itself, so YouTube's captions stay off.
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+        playerVars: {
+          autoplay: 1, playsinline: 1, rel: 0,
+          ...(part && { start: Math.floor(part[0]), end: Math.ceil(part[1]) }),
+        },
         events: {
           onReady: () => { if (!gone) onClock({ time, seek }); },
           onError: () => { if (!gone) onError(); },
@@ -110,7 +115,7 @@ export function YouTube({ videoId, title, onClock, onError }: {
       player?.destroy();
       holder.current?.replaceChildren();
     };
-  }, [videoId]);
+  }, [videoId, part?.[0], part?.[1]]);
 
   return <div className="youtube" ref={holder} title={title} />;
 }

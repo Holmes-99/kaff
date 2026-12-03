@@ -21,8 +21,8 @@ Free · No account · Works in the browser on phone and desktop
 ## What you can do
 
 **Follow the course.** It starts where learning any language starts: the
-alphabet, fingerspelled A to Z, then the numbers 0 to 10. After that, 39 short
-lessons in 9 units take you through 53 everyday signs and 13 short phrases such
+alphabet, fingerspelled A to Z, then the numbers 0 to 10. In all, 47 short
+lessons in 9 units take you through 68 everyday signs and 13 short phrases such
 as MY CAT CUTE ("My cat is cute"). Each lesson has you
 meet a sign, check you've got it, then answer a quick quiz. Missed questions
 come back, and older signs return in later lessons so they stay fresh.
@@ -43,11 +43,15 @@ lyrics run underneath. Tap any word to jump there.
 
 ## Where the signs come from
 
-Every sign is a recording of a real signer from Georgia Tech's
+Most word signs are recordings of real signers from Georgia Tech's
 [PopSign](https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html)
 collection. Kaff tracks the hands, face and body in each recording and plays
 that movement on the 3D signer, so what you see is how a person really signed
 it. Each sign names the recording it came from.
+
+Fifteen more, like PRETTY, FOREVER and COCONUT, are signed by
+[yuping](https://www.tiktok.com/@by.yuping), cut from her videos with her
+permission.
 
 Letters and numbers aren't in PopSign, so Kaff builds them by hand from the
 standard ASL handshapes, joint by joint.
@@ -67,6 +71,8 @@ from YouTube's privacy-enhanced player, which loads only when you press play.
 
 **Signs:** [PopSign v1.0](https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html)
 by Georgia Tech, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+**Signs by yuping:** [@by.yuping](https://www.tiktok.com/@by.yuping), with her permission.
 
 **Song performances**, used with each performer's permission:
 

@@ -66,10 +66,13 @@ export function Practice({ unlocked, phrases, index, openId, onOpen }: {
             <details className="about">
               <summary>About {data.length > 1 ? "these recordings" : "this recording"}</summary>
               <p><strong>Not checked by a fluent Deaf signer yet.</strong> Each word sign is one person's
-                version, tracked from video, so fingers and depth can be off. Letters and numbers are built
+                version, tracked from their video, so fingers and depth can be off. Letters and numbers are built
                 by hand from the standard ASL handshapes.
                 {data.length > 1 && " A phrase joins separate recordings, so real signers flow it together more smoothly."}</p>
-              {data.map((sign) => sign.source.dataset === "Kaff" ? (
+              {data.map((sign) => sign.source.dataset === "yuping" ? (
+                <p key={sign.id}>{sign.label}: signed by <a href="https://www.tiktok.com/@by.yuping">yuping</a> in{" "}
+                  <a href={sign.source.file}>one of her videos</a>, shared with her permission. {sign.source.changes}</p>
+              ) : sign.source.dataset === "Kaff" ? (
                 <p key={sign.id}>{sign.label}: built by hand for Kaff. The arm and face come from one moment
                   of BYE in <a href="https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html">PopSign
                   v1.0</a> by Georgia Tech, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>

@@ -2505,5 +2505,396 @@
    "clipStart": 0.3667,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
+ },
+ {
+  "id": "sorry",
+  "label": "SORRY",
+  "group": "Everyday",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.2,
+  "fps": 30,
+  "tracked": [
+   0.0167,
+   1.1833
+  ],
+  "foundPct": 97,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7673930250488679712",
+   "clipStart": 1.45,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "pretty",
+  "label": "PRETTY",
+  "group": "Feelings",
+  "hand": "right",
+  "note": null,
+  "seconds": 2,
+  "fps": 29.914,
+  "tracked": [
+   0.0167,
+   1.9833
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7706914243576106273",
+   "clipStart": 1.65,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "afraid",
+  "label": "AFRAID",
+  "group": "Feelings",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.6,
+  "fps": 30,
+  "tracked": [
+   0.0167,
+   1.5833
+  ],
+  "foundPct": 96,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7714337143266495783",
+   "clipStart": 14.05,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "alone",
+  "label": "ALONE",
+  "group": "Feelings",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.2,
+  "fps": 30,
+  "tracked": [
+   0.0167,
+   1.1833
+  ],
+  "foundPct": 92,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7714337143266495783",
+   "clipStart": 21.65,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "coconut",
+  "label": "COCONUT",
+  "group": "Food",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.6,
+  "fps": 30,
+  "tracked": [
+   0.0167,
+   1.5833
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7712175212468505895",
+   "clipStart": 9.45,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "cucumber",
+  "label": "CUCUMBER",
+  "group": "Food",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.6,
+  "fps": 30.185,
+  "tracked": [
+   0,
+   1.6
+  ],
+  "foundPct": 92,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7713669084067515681",
+   "clipStart": 1.05,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "flower",
+  "label": "FLOWER",
+  "group": "World",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.8,
+  "fps": 44.686,
+  "tracked": [
+   0.0129,
+   1.7807
+  ],
+  "foundPct": 98,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7678749202456923424",
+   "clipStart": 7.26,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "inside",
+  "label": "INSIDE",
+  "group": "World",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.8,
+  "fps": 29.984,
+  "tracked": [
+   0.0167,
+   1.7833
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7701017516088380705",
+   "clipStart": 0.85,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "colour",
+  "label": "COLOUR",
+  "group": "Colours",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.6,
+  "fps": 30,
+  "tracked": [
+   0.0167,
+   1.5833
+  ],
+  "foundPct": 90,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7714337143266495783",
+   "clipStart": 3.25,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "today",
+  "label": "TODAY",
+  "group": "Time",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.4,
+  "fps": 30.229,
+  "tracked": [
+   0.0167,
+   1.3833
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7710989672519879968",
+   "clipStart": 3.25,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "someday",
+  "label": "SOMEDAY",
+  "group": "Time",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.8,
+  "fps": 30,
+  "tracked": [
+   0.05,
+   1.55
+  ],
+  "foundPct": 67,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7643497099991977248",
+   "clipStart": 12.45,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "sometimes",
+  "label": "SOMETIMES",
+  "group": "Time",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.8,
+  "fps": 30.047,
+  "tracked": [
+   0.05,
+   1.75
+  ],
+  "foundPct": 94,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7707300160463818017",
+   "clipStart": 8.85,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "forever",
+  "label": "FOREVER",
+  "group": "Time",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.6,
+  "fps": 29.974,
+  "tracked": [
+   0.0167,
+   1.5833
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7715121352600079649",
+   "clipStart": 33.05,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "evening",
+  "label": "EVENING",
+  "group": "Time",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.2,
+  "fps": 30.054,
+  "tracked": [
+   0.0167,
+   1.1833
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7708454029776489761",
+   "clipStart": 5.85,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "promise",
+  "label": "PROMISE",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.2,
+  "fps": 30.477,
+  "tracked": [
+   0.0167,
+   1.1833
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7701736897227296033",
+   "clipStart": 6.05,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "remember",
+  "label": "REMEMBER",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 2.6,
+  "fps": 30.357,
+  "tracked": [
+   0.0167,
+   2.5833
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7672825556479610145",
+   "clipStart": 0.25,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
+ },
+ {
+  "id": "dream",
+  "label": "DREAM",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.6,
+  "fps": 30.054,
+  "tracked": [
+   0.0167,
+   1.5833
+  ],
+  "foundPct": 75,
+  "reviewed": false,
+  "source": {
+   "dataset": "yuping",
+   "by": "yuping",
+   "licence": "Shared with her permission",
+   "file": "https://www.tiktok.com/@by.yuping/video/7708454029776489761",
+   "clipStart": 8.05,
+   "changes": "Tracked from her video, which her camera had mirrored, so turned back the right way round."
+  }
  }
 ]

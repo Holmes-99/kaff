@@ -94,6 +94,7 @@ export const UNITS: Unit[] = [
       { id: "hello", title: "Say hello", signs: ["hello", "bye"] },
       { id: "manners", title: "Good manners", signs: ["thank-you", "please"], phrases: ["thanks-bye"] },
       { id: "fine", title: "How are you?", signs: ["fine", "happy"] },
+      { id: "sorry", title: "Saying sorry", signs: ["sorry"] },
       { id: "review-1", title: "Review: greetings", signs: [] },
     ],
   },
@@ -115,6 +116,7 @@ export const UNITS: Unit[] = [
       { id: "food", title: "Food and milk", signs: ["food", "milk"] },
       { id: "asking", title: "Asking for things", signs: [], phrases: ["water-please", "milk-please"] },
       { id: "hungry", title: "Hungry and thirsty", signs: ["hungry", "thirsty"] },
+      { id: "fruit", title: "Coconut and cucumber", signs: ["coconut", "cucumber"] },
       { id: "review-3", title: "Review: food and home", signs: [] },
     ],
   },
@@ -123,12 +125,14 @@ export const UNITS: Unit[] = [
     lessons: [
       { id: "questions", title: "Ask a question", signs: ["where", "why", "no"], phrases: ["where-mom"] },
       { id: "places", title: "Here and there", signs: ["see", "there", "outside"], phrases: ["grandpa-outside"] },
+      { id: "inside", title: "Inside", signs: ["inside"] },
       { id: "review-4", title: "Review: questions and places", signs: [] },
     ],
   },
   {
     title: "Colours",
     lessons: [
+      { id: "colour", title: "Colour", signs: ["colour"] },
       { id: "warm", title: "Warm colours", signs: ["red", "orange", "brown"] },
       { id: "cool", title: "Cool colours", signs: ["green", "blue", "black"] },
       { id: "that", title: "Point it out", signs: ["that"], phrases: ["that-red"] },
@@ -139,9 +143,11 @@ export const UNITS: Unit[] = [
     title: "Pets and feelings",
     lessons: [
       { id: "pets", title: "Pets", signs: ["cat", "dog", "cute"], phrases: ["my-cat-cute"] },
+      { id: "nature", title: "Pretty flowers", signs: ["flower", "pretty"] },
       { id: "feelings", title: "Feelings", signs: ["mad", "bad", "yucky"], phrases: ["dad-mad"] },
       { id: "likes", title: "Like and not", signs: ["like", "not"], phrases: ["not-happy"] },
       { id: "moods", title: "Sad and smiling", signs: ["sad", "cry", "smile", "dance"], phrases: ["girl-sad"] },
+      { id: "afraid", title: "Afraid and alone", signs: ["afraid", "alone"] },
       { id: "review-6", title: "Review: pets and feelings", signs: [] },
     ],
   },
@@ -150,6 +156,8 @@ export const UNITS: Unit[] = [
     lessons: [
       { id: "when", title: "Yesterday and tomorrow", signs: ["yesterday", "tomorrow"] },
       { id: "later", title: "Later", signs: ["later", "will"], phrases: ["tomorrow-grandma-home"] },
+      { id: "today", title: "Today and this evening", signs: ["today", "evening"] },
+      { id: "someday", title: "Someday and forever", signs: ["someday", "sometimes", "forever"] },
       { id: "review-7", title: "Review: time", signs: [] },
     ],
   },

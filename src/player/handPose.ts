@@ -49,6 +49,8 @@ function poseHand(shape: Vec3[], restPts: Vector3[], restPalm: Quaternion) {
   const palm = palmTurn(pts).multiply(restPalm.clone().invert());
   const turns = [palm];
   const joints: Vector3[] = Array.from({ length: 21 }, () => new Vector3());
+  // Across the palm, from little finger to index, at rest. Finger joints bend around it.
+  const across = restPts[5].clone().sub(restPts[17]).normalize();
   for (const name of FINGER_NAMES) {
     const ids = FINGERS[name];
     joints[ids[0]].copy(restPts[ids[0]]).applyQuaternion(palm);
@@ -57,6 +59,16 @@ function poseHand(shape: Vec3[], restPts: Vector3[], restPalm: Quaternion) {
       const segment = restPts[ids[k + 1]].clone().sub(restPts[ids[k]]);
       const want = pts[ids[k + 1]].clone().sub(pts[ids[k]]).normalize();
       const have = segment.clone().normalize().applyQuaternion(parent);
+      // The middle and end joints of a finger are hinges: they only curl, never
+      // twist sideways. Tracking noise that bends them sideways is removed, so
+      // fingers stay clean and straight-edged. Knuckles and the thumb keep
+      // their full freedom.
+      if (k > 0 && name !== "thumb") {
+        const axis = across.clone().applyQuaternion(parent);
+        want.addScaledVector(axis, -want.dot(axis));
+        if (want.lengthSq() < 1e-6) want.copy(have);
+        want.normalize();
+      }
       const turn = new Quaternion().setFromUnitVectors(have, want).multiply(parent);
       turns.push(turn);
       joints[ids[k + 1]].copy(segment).applyQuaternion(turn).add(joints[ids[k]]);

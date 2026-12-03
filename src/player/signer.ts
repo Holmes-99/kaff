@@ -15,6 +15,15 @@ const FACE_GAIN: Record<string, number> = {
   eyeSquintLeft: 1.3, eyeSquintRight: 1.3, jawOpen: 1.3, mouthFunnel: 1.4, mouthPucker: 1.4,
   mouthSmileLeft: 1.6, mouthSmileRight: 1.6, mouthFrownLeft: 1.6, mouthFrownRight: 1.6,
 };
+/**
+ * A soft, friendly resting face: a slight smile and lifted brows, like a teacher
+ * who is glad you are here. It fades out when the recording frowns or lowers
+ * its brows, so sad and angry signs still read clearly.
+ */
+const FACE_BASE: Record<string, number> = {
+  mouthSmileLeft: 0.22, mouthSmileRight: 0.22, browOuterUpLeft: 0.12, browOuterUpRight: 0.12,
+};
+const FACE_AGAINST = ["mouthFrownLeft", "mouthFrownRight", "browDownLeft", "browDownRight"];
 const q = () => new THREE.Quaternion();
 
 /** World rotation that takes `fromA` to `toA` and turns `fromB` as close as possible to `toB`. */
@@ -266,9 +275,11 @@ export class Signer {
     for (const { mesh, index } of this.morphs) {
       const influences = mesh.morphTargetInfluences!;
       influences.fill(0);
+      const against = Math.min(1, Math.max(0, ...names.map((name, i) =>
+        FACE_AGAINST.includes(name) ? (values[i] ?? 0) * (FACE_GAIN[name] ?? 1) * 2 : 0)));
       names.forEach((name, i) => {
         const at = index.get(name);
-        const value = (values[i] ?? 0) * (FACE_GAIN[name] ?? 1);
+        const value = (values[i] ?? 0) * (FACE_GAIN[name] ?? 1) + (FACE_BASE[name] ?? 0) * (1 - against);
         if (at !== undefined) influences[at] = THREE.MathUtils.clamp(value, 0, 1);
       });
       for (const name of ["eyeBlinkLeft", "eyeBlinkRight"]) {

@@ -221,6 +221,26 @@ export class SignStage {
     return parts;
   }
 
+  /** When sign `index` begins in the loop: the start of the move into it. */
+  signStart(index: number, speed: number) {
+    let at = 0;
+    for (const part of this.parts(speed)) {
+      if (part.clip === index && (part.kind === "move" || part.kind === "rise" || part.kind === "sign")) return at;
+      at += part.seconds;
+    }
+    return 0;
+  }
+
+  /** Which sign the loop is on `at` seconds in. */
+  signAt(at: number, speed: number) {
+    let s = at;
+    for (const part of this.parts(speed)) {
+      if (s < part.seconds) return part.clip;
+      s -= part.seconds;
+    }
+    return Math.max(0, this.clips.length - 1);
+  }
+
   /** How long one loop takes at this speed (1 = as recorded), in seconds. */
   loopSeconds(speed: number) {
     return Math.max(1, this.parts(speed).reduce((sum, p) => sum + p.seconds, 0));

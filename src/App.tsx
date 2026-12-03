@@ -6,14 +6,19 @@ import { Path } from "./Path";
 import type { SignInfo } from "./player/types";
 import { Practice } from "./Practice";
 import { loadIndex } from "./signs";
+import { SONGS, songLesson, songOf } from "./songList";
+import { Songs } from "./Songs";
 
-type Route = { page: "home" } | { page: "path" } | { page: "lesson"; id: string } | { page: "practice"; sign: string | null };
+type Route = { page: "home" } | { page: "path" } | { page: "lesson"; id: string }
+  | { page: "practice"; sign: string | null } | { page: "songs"; id: string | null } | { page: "sing"; id: string };
 
 function readRoute(): Route {
   const [page, id] = location.hash.replace(/^#\/?/, "").split("/");
   if (page === "lesson" && id) return { page: "lesson", id };
   if (page === "practice") return { page: "practice", sign: id ?? null };
   if (page === "learn") return { page: "path" };
+  if (page === "songs") return { page: "songs", id: id ?? null };
+  if (page === "sing" && id) return { page: "sing", id };
   return { page: "home" };
 }
 
@@ -48,7 +53,17 @@ export function App() {
     go("/learn");
   };
 
-  const inLesson = route.page === "lesson" && reachable;
+  const song = route.page === "sing" ? songOf(route.id) : undefined;
+  const finishSong = () => {
+    if (!song) return;
+    const id = `song-${song.id}`;
+    const next = done.includes(id) ? done : [...done, id];
+    setDone(next);
+    saveDone(next);
+    go(`/songs/${song.id}`);
+  };
+
+  const inLesson = (route.page === "lesson" && reachable) || !!song;
   return (
     <div className="app" data-page={inLesson ? "lesson" : route.page === "lesson" ? "locked" : route.page}>
       {!inLesson && (<>
@@ -64,6 +79,7 @@ export function App() {
           <nav aria-label="Main">
             <a href="#/" aria-current={route.page === "home" ? "page" : undefined}>Home</a>
             <a href="#/learn" aria-current={route.page === "path" ? "page" : undefined}>Lessons</a>
+            <a href="#/songs" aria-current={route.page === "songs" ? "page" : undefined}>Songs</a>
             <a href="#/practice" aria-current={route.page === "practice" ? "page" : undefined}>Practice</a>
           </nav>
         </header>
@@ -80,8 +96,13 @@ export function App() {
         ? <Lesson key={lesson!.id} lesson={lesson!} index={index}
           learned={[...unlockedSigns(done), ...unlockedPhrases(done).map((p) => p.id)]} onFinish={finish} onClose={() => go("/learn")} />
         : <p className="page-message">Finish the lessons before this one first. <a href="#/learn">Back to lessons</a></p>)}
+      {index && route.page === "songs" && <Songs openId={route.id} done={done} index={index} />}
+      {index && song && (
+        <Lesson key={song.id} lesson={songLesson(song)} index={index}
+          learned={unlockedSigns(done)} onFinish={finishSong} onClose={() => go(`/songs/${song.id}`)} />
+      )}
       {index && route.page === "practice" && (
-        <Practice unlocked={unlockedSigns(done)} phrases={unlockedPhrases(done)} index={index} openId={route.sign}
+        <Practice unlocked={[...new Set([...unlockedSigns(done), ...SONGS.filter((x) => done.includes(`song-${x.id}`)).flatMap((x) => x.signs)])]} phrases={unlockedPhrases(done)} index={index} openId={route.sign}
           onOpen={(id) => go(id ? `/practice/${id}` : "/practice")} />
       )}
 

@@ -3,6 +3,7 @@ import { currentLesson, LESSONS, PHRASES, UNITS } from "./course";
 import type { SignData, SignInfo } from "./player/types";
 import { Player } from "./Player";
 import { loadSign } from "./signs";
+import { SONGS } from "./songList";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -136,6 +137,15 @@ export function Home({ done, index }: { done: string[]; index: SignInfo[] }) {
             );
           })}
         </ol>
+      </section>
+
+      <section className="songs-teaser" aria-labelledby="songs" data-reveal>
+        <h2 id="songs">Learn with songs</h2>
+        <p className="section-sub">Signing along to music is how many people find ASL on TikTok.
+          Pick a song, learn the signs for words sung in it, then catch them when you play it.</p>
+        <ul className="song-names">
+          {SONGS.map((s) => <li key={s.id}><a href={`#/songs/${s.id}`}>{s.title}</a> <span>{s.artist}</span></li>)}
+        </ul>
       </section>
 
       <section className="limits" aria-labelledby="limits" data-reveal>

@@ -391,6 +391,45 @@ main, .page-message {
 .about p { max-inline-size: 60ch; }
 .about summary { min-block-size: 2.75rem; display: list-item; align-content: center; cursor: pointer; }
 
+/* ---------------------------------------------------------------- songs */
+
+.songs, .song { display: grid; gap: 1.25rem; align-content: start; }
+.lead { font-size: 1.125rem; color: var(--cotton-dim); text-wrap: pretty; }
+.song-list { list-style: none; display: grid; gap: 0.75rem; }
+.song-card {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: var(--clay-radius);
+  background: var(--indigo-raised);
+  box-shadow: var(--clay-indigo);
+  color: inherit;
+  text-decoration: none;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.song-card:active { transform: scale(0.98); }
+.song-title { font: 600 1.25rem/1.4 var(--display); }
+.song-artist { color: var(--cotton-dim); }
+.song-signs { margin-block-start: 0.5rem; color: var(--fuchsia-light); font-size: 0.875rem; font-weight: 700; letter-spacing: 0.02em; }
+.song-done { color: var(--turquoise); font-size: 0.875rem; font-weight: 600; }
+.also ul { list-style: none; display: grid; gap: 0.5rem; }
+.also h2 { font: 600 1.25rem/1.4 var(--display); }
+.song h1 { margin-block-end: -1rem; }
+.song-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.song-chips button {
+  min-block-size: 2.75rem;
+  padding: 0.375rem 1rem;
+  border-radius: 999px;
+  background: var(--indigo-raised);
+  font-weight: 700;
+}
+.song-chips button[aria-pressed="true"] { background: var(--cotton); color: var(--indigo); box-shadow: var(--clay-indigo); }
+.song-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+
+@media (hover: hover) and (pointer: fine) {
+  .song-card:hover { transform: translateY(-2px); }
+}
+
 /* ---------------------------------------------------------------- home */
 
 .skip {
@@ -489,6 +528,11 @@ main:focus { outline: none; }
 .faq details { border-radius: 20px; background: var(--indigo-raised); }
 .faq summary { min-block-size: 3.25rem; display: list-item; align-content: center; padding: 0.75rem 1.25rem; cursor: pointer; font-weight: 600; }
 .faq details p { padding: 0 1.25rem 1.25rem; color: var(--cotton-dim); }
+
+.song-names { list-style: none; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.song-names li { padding: 0.75rem 1.25rem; border-radius: 999px; background: var(--indigo-raised); box-shadow: var(--clay-indigo); }
+.song-names a { font-weight: 700; }
+.song-names span { color: var(--cotton-dim); font-size: 0.875rem; }
 
 .final { justify-items: center; text-align: center; padding-block: 2rem; }
 

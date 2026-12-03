@@ -64,8 +64,10 @@ export interface PerformanceFrame {
   face: number[] | null;
 }
 
-/** A song signed start to finish by one person, tracked from their video. */
+/** A song signed by one person, tracked from their video. It may cover only part of the song. */
 export interface Performance {
+  /** Who signed it, shown with the song. */
+  credit?: { name: string; url: string };
   fps: number;
   seconds: number;
   faceShapes: string[];

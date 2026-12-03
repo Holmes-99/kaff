@@ -63,16 +63,19 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
   const [data, setData] = useState<SignData[] | null>(null);
   const [clock, setClock] = useState<SongClock | null>(null);
   const [failed, setFailed] = useState(false);
-  // A whole signed performance of this song, kept out of the published site
-  // until its performer agrees. Only a local test copy can have one.
+  // A signed performance of this song. Published ones live in performances/,
+  // with their performer's permission. Ones still waiting for it stay in
+  // private/, which is never published, so only a local copy has them.
   const [performance, setPerformance] = useState<Performance | null>(null);
   useEffect(() => {
     let current = true;
     setPerformance(null);
-    fetch(`private/performances/${song.id}.json`)
-      .then((r) => (r.ok && r.headers.get("content-type")?.includes("json") ? r.json() : null))
-      .then((p) => { if (current) setPerformance(p); })
-      .catch(() => undefined);
+    const get = (url: string) => fetch(url)
+      .then((r) => (r.ok && r.headers.get("content-type")?.includes("json") ? r.json() as Promise<Performance> : null))
+      .catch(() => null);
+    get(`private/performances/${song.id}.json`)
+      .then((p) => p ?? get(`performances/${song.id}.json`))
+      .then((p) => { if (current) setPerformance(p); });
     return () => { current = false; };
   }, [song.id]);
   const playing = showing === "song" && !!music;
@@ -121,6 +124,10 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
         ? <p className="stage-message" role="alert">The song couldn't load. Check your connection, or try again later.</p>
         : <YouTube videoId={music!.video} title={`${song.title} by ${song.artist}, from YouTube`}
           onClock={setClock} onError={() => setFailed(true)} />)}
+      {playing && performance?.credit && (
+        <p className="quiet">Signed by <a href={performance.credit.url} target="_blank" rel="noreferrer">{performance.credit.name}</a>,
+          shared with her permission. Kaff's signer follows her hands.</p>
+      )}
       {playing && <p className="quiet">Tap any word to jump the song there. Pink words are ones Kaff teaches. The song plays from
         its official YouTube video.</p>}
 

@@ -348,7 +348,7 @@ export class SignStage {
     this.signer.relax("right");
     this.signer.relax("left");
     this.rest = { right: this.signer.armPose("right"), left: this.signer.armPose("left") };
-    this.clips = [];
+    // Any signs already set stay, for the part of the song the performance doesn't cover.
     const parts: Record<Side, { t0: number; t1: number; hand: Track }[]> = { left: [], right: [] };
     for (const side of ["left", "right"] as Side[]) {
       // Short losses (under a quarter of a second) stay inside one stretch.

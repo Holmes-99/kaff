@@ -36,6 +36,13 @@ function songToPerformance(p: Performance, time: number) {
   return time - (last[1] - last[0]);
 }
 
+/** The song second a performance ends at; after it the signer signs the song's words. */
+function performanceEnd(p: Performance) {
+  const last = p.anchors[p.anchors.length - 1];
+  const end = p.frames[p.frames.length - 1]?.t ?? 0;
+  return last ? end - (last[0] - last[1]) : end;
+}
+
 /** With a song, how long before and after its moment a word stays lit, in seconds. */
 const LEAD_IN = 0.45;
 const LIT_FOR = 2.2;
@@ -89,7 +96,8 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
 
   // Effects follow the signs by name, so a new array of the same signs changes nothing.
   const whole = music?.performance ?? null;
-  const key = whole ? "performance" : signs?.map((s) => s.id).join(" ") ?? null;
+  const signKey = signs?.map((s) => s.id).join(" ") ?? null;
+  const key = whole ? `performance ${signKey ?? ""}` : signKey;
   const signsRef = useRef(signs);
   signsRef.current = signs;
 
@@ -129,9 +137,9 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
     const stage = stageRef.current;
     if (!ready || !stage) return;
     const whole = musicRef.current?.performance;
+    if (!whole && !signsRef.current) return;
+    if (signsRef.current) stage.setSigns(signsRef.current);
     if (whole) stage.setPerformance(whole);
-    else if (signsRef.current) stage.setSigns(signsRef.current);
-    else return;
     stage.setView("front", false);
     setView("front");
   }, [key, ready]);
@@ -163,9 +171,10 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
       const song = musicRef.current;
       let index: number;
       let isLive = true;
-      if (song?.performance) {
-        // A whole signed performance: follow it, mapped onto the song's time.
-        stage.showPerformance(songToPerformance(song.performance, song.clock ? song.clock.time() : 0));
+      const songTime = song?.clock ? song.clock.time() : 0;
+      if (song?.performance && songTime < performanceEnd(song.performance)) {
+        // A signed performance: follow it, mapped onto the song's time.
+        stage.showPerformance(songToPerformance(song.performance, songTime));
         index = 0;
         isLive = false;
       } else if (song) {

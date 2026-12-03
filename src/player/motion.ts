@@ -46,8 +46,15 @@ export function sample(track: Track, t: number): number[] {
   const last = times.length - 1;
   if (t <= times[0]) return rows[0].slice();
   if (t >= times[last]) return rows[last].slice();
-  let i = 0;
-  while (i < last - 1 && times[i + 1] <= t) i++;
+  // The last sample at or before `t`, found by halving (tracks can be minutes long).
+  let lo = 0;
+  let hi = last - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (times[mid] <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  const i = lo;
   const k = (t - times[i]) / (times[i + 1] - times[i]);
   const [a, b, c, d] = [rows[Math.max(0, i - 1)], rows[i], rows[i + 1], rows[Math.min(last, i + 2)]];
   return b.map((_, n) => catmullRom(a[n], b[n], c[n], d[n], k));

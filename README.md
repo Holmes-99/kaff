@@ -22,7 +22,7 @@ Free · No account · Works in the browser on phone and desktop
 
 **Follow the course.** It starts where learning any language starts: the
 alphabet, fingerspelled A to Z, then the numbers 0 to 10. In all, 47 short
-lessons in 9 units take you through 68 everyday signs and 13 short phrases such
+lessons in 9 units take you through 67 everyday signs and 13 short phrases such
 as MY CAT CUTE ("My cat is cute"). Each lesson has you
 meet a sign, check you've got it, then answer a quick quiz. Missed questions
 come back, and older signs return in later lessons so they stay fresh.
@@ -49,7 +49,7 @@ collection. Kaff tracks the hands, face and body in each recording and plays
 that movement on the 3D signer, so what you see is how a person really signed
 it. Each sign names the recording it came from.
 
-Fifteen more, like PRETTY, FOREVER and COCONUT, are signed by
+Fourteen more, like PRETTY, FOREVER and COCONUT, are signed by
 an anonymous signer, cut from her videos with her
 permission.
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { currentLesson, LESSONS, PHRASES, UNITS } from "./course";
+import { currentLesson, UNITS } from "./course";
 import type { SignData, SignInfo } from "./player/types";
 import { Player } from "./Player";
 import { loadSign } from "./signs";
@@ -60,22 +60,19 @@ function Tagline({ lines }: { lines: string[] }) {
 }
 
 const STEPS = [
-  { title: "Meet the sign", text: "She signs it on repeat. Turn her to see it from the side, zoom in on the hand, switch on Path, or tap Slow and sign along." },
-  { title: "Check it straight away", text: "Right after each new sign she asks: is this HELLO, yes or no? For a phrase, you tap its signs into ASL order." },
-  { title: "Test yourself", text: "She signs a word and you pick what it means. Anything you miss comes back at the end, and older signs return in later lessons." },
+  { title: "Watch", text: "She signs it. Turn her, zoom in or slow her down." },
+  { title: "Check", text: "Is she signing HELLO? Yes or no." },
+  { title: "Test", text: "Pick what she signs. Anything you miss comes back." },
 ];
 
 const FAQ = [
-  { q: "Is Kaff free?", a: "Yes. There is no payment, no account and no sign up." },
-  { q: "Where is my progress saved?", a: "Only in this browser, on this device. Kaff sends nothing anywhere, so clearing your browser data starts you from lesson 1 again." },
-  { q: "Is this real ASL?", a: "Every sign comes from a recording of a real person signing, from Georgia Tech's PopSign dataset. Each recording is one person's version, tracked from phone video, so small details can be off. No sign has been checked by a fluent Deaf signer yet." },
-  { q: "Why does she sign some words with her left hand?", a: "Because the person in that recording did. Kaff never mirrors a recording, since flipping a sign can change it. Those signs say so on screen." },
-  { q: "Why doesn't the signer talk?", a: "ASL has no sound, and Deaf signers don't speak while they sign. The Hear it button reads the English meaning aloud if that helps you remember." },
-  { q: "Are phrases real ASL sentences?", a: "They follow ASL word order, such as MY CAT CUTE for “My cat is cute.” Each sign comes from a different recording, so a fluent signer would flow them together more smoothly." },
-  { q: "Will there be an Arabic version?", a: "A Palestinian Sign Language course is planned. It will be its own course with its own signs and grammar, not a translated copy of this one." },
+  { q: "Is Kaff free?", a: "Yes. No payment, no account." },
+  { q: "Where is my progress saved?", a: "Only in this browser. Clearing your browser data starts you again from lesson 1." },
+  { q: "Is this real ASL?", a: "Every sign comes from a recording of a real person, from Georgia Tech's PopSign dataset. No fluent Deaf signer has checked them yet, and some two handed signs are shown with one hand, so learn alongside a teacher or a Deaf community class." },
+  { q: "Will there be an Arabic version?", a: "Yes. A Palestinian Sign Language course is planned, with its own signs and grammar." },
 ];
 
-export function Home({ done, index }: { done: string[]; index: SignInfo[] }) {
+export function Home({ done }: { done: string[]; index: SignInfo[] }) {
   const [hello, setHello] = useState<SignData[] | null>(null);
   useReveal();
   useEffect(() => {
@@ -86,21 +83,17 @@ export function Home({ done, index }: { done: string[]; index: SignInfo[] }) {
   const started = done.length > 0;
   const cta = !started ? "Start lesson 1" : next ? `Continue: ${next.title}` : "Practise your signs";
   const href = !next ? "#/practice" : started ? `#/lesson/${next.id}` : "#/lesson/hello";
-  const phrases = PHRASES.length;
 
   return (
     <main className="home" id="main">
       <section className="hero">
         <div className="hero-text">
           <h1>Learn American Sign Language<br />one sign at a time</h1>
-          <p className="hero-sub">Short guided lessons with a 3D signer moved by recordings of real
-            people. Watch from any angle, slow it down, then test yourself.</p>
+          <p className="hero-sub">Short lessons with a 3D signer. Turn her, slow her down, then test yourself.</p>
           <div className="hero-actions">
             <a className="primary cta" href={href}>{cta}</a>
-            <span className="quiet">Free. No account. About 3 minutes a lesson.</span>
+            <span className="quiet">Free. No account.</span>
           </div>
-          <p className="hero-proof">{index.length} signs and {phrases} phrases in {LESSONS.length} lessons,
-            from <a href="https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html">PopSign</a> recordings.</p>
         </div>
         <div className="hero-signer">
           <Player signs={hello} controls={false} label="The signer is signing HELLO" />
@@ -124,7 +117,6 @@ export function Home({ done, index }: { done: string[]; index: SignInfo[] }) {
 
       <section aria-labelledby="units" data-reveal>
         <h2 id="units">What you will learn</h2>
-        <p className="section-sub">{UNITS.length} units that unlock in order. Each one ends with a review.</p>
         <ol className="units">
           {UNITS.map((u) => {
             const signs = u.lessons.flatMap((l) => l.signs).length;
@@ -141,22 +133,9 @@ export function Home({ done, index }: { done: string[]; index: SignInfo[] }) {
 
       <section className="songs-teaser" aria-labelledby="songs" data-reveal>
         <h2 id="songs">Learn with songs</h2>
-        <p className="section-sub">Signing along to music is how many people find ASL on TikTok.
-          Pick a song, learn the signs for words sung in it, then catch them when you play it.</p>
+        <p className="section-sub">Learn a few words from a song, then sign along while it plays.</p>
         <ul className="song-names">
           {SONGS.map((s) => <li key={s.id}><a href={`#/songs/${s.id}`}>{s.title}</a> <span>{s.artist}</span></li>)}
-        </ul>
-      </section>
-
-      <section className="limits" aria-labelledby="limits" data-reveal>
-        <h2 id="limits">Read this before you start</h2>
-        <ul>
-          <li><strong>Not checked by a Deaf signer yet.</strong> Use Kaff alongside a teacher or a
-            Deaf community class, not instead of one.</li>
-          <li><strong>One hand only, for now.</strong> The recordings were made holding a phone, so
-            signs that usually need two hands are shown with one, and the app says so.</li>
-          <li><strong>Depth is estimated.</strong> Each sign was tracked from a single camera, so how
-            far the hand sits from the body can be slightly off from the side.</li>
         </ul>
       </section>
 

@@ -3,6 +3,7 @@ import type { Performance, SignData, SignInfo } from "./player/types";
 import { Player } from "./Player";
 import { loadSign } from "./signs";
 import { ALSO_SIGNED, signedLink, songMusic, songOf, SONGS, type Song } from "./songList";
+import { Lyrics } from "./Lyrics";
 import { YouTube, type SongClock } from "./YouTube";
 
 /** Learn with songs: the list, or one song's page. */
@@ -112,9 +113,10 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
           </button>
         ))}
       </div>
-      <Player signs={data} captions={playing && performance ? undefined : playing || showing === "all" ? ids.map(label) : undefined}
+      <Player signs={data} captions={!playing && showing === "all" ? ids.map(label) : undefined}
         music={playing ? { cues, clock, performance } : undefined}
         label={`The signer is signing ${ids.map(label).join(" ")}`} />
+      {playing && <Lyrics source={song.lyrics} clock={clock} signs={song.signs} />}
       {playing && (failed
         ? <p className="stage-message" role="alert">The song couldn't load. Check your connection, or try again later.</p>
         : <YouTube videoId={music!.video} title={`${song.title} by ${song.artist}, from YouTube`}

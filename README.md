@@ -26,13 +26,13 @@ you have unlocked, so you can go back to any of them.
 YouTube (I Thought I Saw Your Face Today, Mystery of Love, Happy, A Thousand Years, Love Yourself and Moral of
 the Story). Each song teaches the signs for a few single words sung in it, as a
 short lesson. **Play the song** plays the official YouTube video in the page and
-the signer signs each word as it is sung; tapping a word in the captions moves
-the song back to it. Kaff never copies the music or shows the lyrics: it embeds
-YouTube's player (from youtube-nocookie.com, only after you press play) and
-keeps only when each signed word is sung, in `src/songTimings.json`. Those
-times come from published line timings ([LRCLIB](https://lrclib.net)) or the
-video's own captions, spread across each line, so a sign can land a moment early
-or late.
+the signer signs each word as it is sung. Under her, the lyrics run like
+captions, and tapping any word moves the song there. Kaff never copies the
+music: it embeds YouTube's player (from youtube-nocookie.com, only after you
+press play). The timed lyrics are fetched from [LRCLIB](https://lrclib.net) in
+the browser while the song plays, and are not stored in this repo. When each
+signed word is sung is kept in `src/songTimings.json`. Word times are spread
+across each line, so a word can light a moment early or late.
 
 Between signs the arm rises from rest and lowers again, and in a phrase the hand
 moves smoothly from one sign into the next. The signer breathes, blinks and

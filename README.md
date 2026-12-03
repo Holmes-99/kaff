@@ -32,10 +32,12 @@ on the hand. Slow her down, or show the path her hand travels.
 
 <img src="docs/sign.png" alt="The signer pointing to her eye for the sign EYE" width="520">
 
-**Learn with songs.** Six songs people love to sign along to: I Thought I Saw
+**Learn with songs.** Nineteen songs people love to sign along to: I Thought I Saw
 Your Face Today, Mystery of Love, Happy, A Thousand Years, Love Yourself and
-Moral of the Story. The official video plays while the signer signs, and the
-lyrics run underneath. Tap any word to jump there.
+Moral of the Story, and thirteen more signed by yuping, from Treat You Better
+to Runaway. The official video plays while the signer signs, and the lyrics run
+underneath. Tap any word to jump there. Where yuping signed only part of a song,
+only that part plays, so every word you hear is signed.
 
 **Choose who signs.** Hana, Lina or Maya.
 
@@ -57,7 +59,9 @@ Letters and numbers aren't in PopSign, so Kaff builds them by hand from the
 standard ASL handshapes, joint by joint.
 
 The song performances follow signers who shared their covers with Kaff (see
-[Credits](#credits)).
+[Credits](#credits)). yuping sings her covers herself, at her own pace, with each
+word captioned as she signs it. Kaff matches her captions to the words heard in
+the original recording, then plays her signing stretched to the original's timing.
 
 The signs have not yet been reviewed by a Deaf signer. If you sign fluently and
 see something wrong, please [open an issue](https://github.com/Holmes-99/kaff/issues).
@@ -84,6 +88,19 @@ by Georgia Tech, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 | A Thousand Years | [Sarah Tubert](https://www.youtube.com/watch?v=nbHo3YAzbB8) |
 | Love Yourself | [MB Interpreting](https://www.youtube.com/watch?v=fK2YGnUEic8) |
 | Moral of the Story | [Fae Theriot](https://www.youtube.com/watch?v=TQvoARnM96g) |
+| Prom Queen | [yuping](https://www.tiktok.com/@by.yuping/video/7706914243576106273) |
+| blue | [yuping](https://www.tiktok.com/@by.yuping/video/7715121352600079649) |
+| From The Start | [yuping](https://www.tiktok.com/@by.yuping/video/7713225447189826855) |
+| Remember Me | [yuping](https://www.tiktok.com/@by.yuping/video/7672825556479610145) |
+| bloodstream | [yuping](https://www.tiktok.com/@by.yuping/video/7701017516088380705) |
+| misery. | [yuping](https://www.tiktok.com/@by.yuping/video/7708454029776489761) |
+| Stop The Wedding! | [yuping](https://www.tiktok.com/@by.yuping/video/7707300160463818017) |
+| Treat You Better | [yuping](https://www.tiktok.com/@by.yuping/video/7704388875715743009) |
+| we fell in love in october | [yuping](https://www.tiktok.com/@by.yuping/video/7692857574479220001) |
+| FALLEN ANGEL | [yuping](https://www.tiktok.com/@by.yuping/video/7682456655363132704) |
+| Self Aware | [yuping](https://www.tiktok.com/@by.yuping/video/7680988570890407200) |
+| Runaway | [yuping](https://www.tiktok.com/@by.yuping/video/7633141208419667222) |
+| hate that i made you love me | [yuping](https://www.tiktok.com/@by.yuping/video/7678749202456923424) |
 
 **Lyrics:** timed lyrics from [LRCLIB](https://lrclib.net), loaded while the song
 plays. **Music:** each song's official YouTube video.

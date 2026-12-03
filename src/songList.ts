@@ -17,6 +17,11 @@ export interface Song {
   signs: string[];
   /** Its timed lyrics on LRCLIB. */
   lyrics: LyricsSource;
+  /**
+   * When a signer covered only part of the song: the stretch of the official
+   * video that plays, in seconds, so every word that plays is signed.
+   */
+  part?: [number, number];
 }
 
 export const SONGS: Song[] = [

@@ -118,7 +118,7 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
       {playing && <Lyrics song={song.id} source={song.lyrics} clock={clock} signs={song.signs} />}
       {playing && (failed
         ? <p className="stage-message" role="alert">The song couldn't load. Check your connection, or try again later.</p>
-        : <YouTube videoId={music!.video} title={`${song.title} by ${song.artist}, from YouTube`}
+        : <YouTube videoId={music!.video} title={`${song.title} by ${song.artist}, from YouTube`} part={song.part}
           onClock={setClock} onError={() => setFailed(true)} />)}
       {playing && performance?.credits && performance.credits.length > 0 && (
         <p className="quiet">Signed by {performance.credits.map((c, i) => (

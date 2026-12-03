@@ -21,3 +21,8 @@ raw/
 *.tsbuildinfo
 # Test data that must not be published (e.g. performances awaiting permission)
 public/private/
+
+# The camera's hand and face models are served by the site itself.
+!public/mediapipe/*.task
+# Copied from node_modules before each dev or build (tools/copy_mediapipe.mjs).
+public/mediapipe/wasm/

@@ -3,6 +3,7 @@ import { spoken, startHint, type Phrase } from "./course";
 import type { SignData, SignInfo } from "./player/types";
 import { Player } from "./Player";
 import { Say } from "./Say";
+import { CameraCoach } from "./camera/CameraCoach";
 import { loadSign } from "./signs";
 
 /** Free practice with any sign or phrase the learner has unlocked. */
@@ -56,6 +57,11 @@ export function Practice({ unlocked, phrases, index, openId, onOpen }: {
             {openSign.group === "Letters" || openSign.group === "Numbers" ? openSign.note : startHint(data[0])}</p>}
           <Player signs={data} captions={openPhrase?.signs.map(label)} label={`The signer is signing ${openPhrase
             ? openPhrase.signs.map(label).join(" ") : openSign?.label}`} />
+          {openSign && (
+            <CameraCoach key={openSign.id} target={openSign}
+              options={signs.filter((x) => (x.group === "Letters") === (openSign.group === "Letters")
+                && (x.group === "Numbers") === (openSign.group === "Numbers"))} />
+          )}
           {data && (
             <details className="about">
               <summary>About {data.length > 1 ? "these recordings" : "this recording"}</summary>

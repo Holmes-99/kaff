@@ -94,10 +94,18 @@ SONGS = [
     ("smile", "SMILE", "smile_03", None),
     ("dance", "DANCE", "dance_01", LEFT + " Usually the fingers swing over the other hand's palm. This recording shows one hand."),
 ]
+MORE_SONGS = [
+    ("eye", "EYE", "eye_03", LEFT),
+    ("first", "FIRST", "first_01", "Usually the other hand's thumb is tapped. This recording shows one hand."),
+    ("kiss", "KISS", "kiss_02", None),
+    ("touch", "TOUCH", "touch_01", "Usually the middle finger touches the back of the other hand. This recording shows one hand."),
+    ("brother", "BROTHER", "brother_03", "Usually ends on the other hand. This recording shows one hand."),
+    ("now", "NOW", "now_01", BOTH),
+]
 SIGNS = ([("Everyday", *s) for s in EVERYDAY] + [("Colours", *s) for s in COLOURS]
          + [("Family", *s) for s in FAMILY] + [("Food", *s) for s in FOOD]
          + [("Feelings", *s) for s in FEELINGS] + [("World", *s) for s in WORLD]
-         + [("Time", *s) for s in TIME] + [("Songs", *s) for s in SONGS])
+         + [("Time", *s) for s in TIME] + [("Songs", *s) for s in SONGS] + [("Songs", *s) for s in MORE_SONGS])
 
 sources = {m["file"].removesuffix(".mp4"): m["source"]
            for m in json.loads(manifest_path.read_text(encoding="utf-8"))}

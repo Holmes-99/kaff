@@ -8,7 +8,6 @@ async function getJson<T>(path: string): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export const characterUrl = `${base}signer.glb`;
 export const loadIndex = () => getJson<SignInfo[]>("signs/index.json");
 
 const cache = new Map<string, Promise<SignData>>();

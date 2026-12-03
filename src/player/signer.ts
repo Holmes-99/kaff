@@ -78,8 +78,14 @@ export class Signer {
 
   constructor(model: THREE.Object3D) {
     // Put the avatar in player units: one face height, face centre at the origin.
-    const s = 1 / rest.faceHeight;
-    const [cx, cy, cz] = rest.faceCentre;
+    // Each model carries its own face measurements (see tools/build_signer.py).
+    let own: typeof rest | null = null;
+    model.traverse((node) => {
+      if (!own && typeof node.userData.kaff === "string") own = JSON.parse(node.userData.kaff);
+    });
+    const measured: typeof rest = own ?? rest;
+    const s = 1 / measured.faceHeight;
+    const [cx, cy, cz] = measured.faceCentre;
     this.root.add(model);
     this.root.scale.setScalar(s);
     this.root.position.set(-cx * s, -cy * s, -cz * s);

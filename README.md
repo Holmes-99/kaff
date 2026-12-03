@@ -67,13 +67,15 @@ Then open http://localhost:5180. `npm run build` creates a static site in `dist/
    `?view=mine` for other views. Compare each sign with the same moments in its
    video, and **zoom in on any contact points**.
 
-The signer is Microsoft Rocketbox's Female_Adult_01. `tools/shrink_textures.py`
-(Pillow) turns its textures into small web images, then `tools/build_signer.py`
-builds `public/signer.glb` in Blender and writes the hand measurements to
-`src/player/hand-rest.json`:
+Learners choose who signs: Lina, Maya, Salma or Omar, Microsoft Rocketbox's
+Female_Adult_01, Female_Adult_02, Female_Adult_06 and Male_Adult_04.
+`tools/shrink_textures.py` (Pillow) turns each one's textures into small web
+images, then `tools/build_signer.py` builds `public/signers/signer-<id>.glb` in
+Blender. Each model carries its own face measurements; the hand measurements in
+`src/player/hand-rest.json` come from Female_Adult_01:
 
 ```
-blender --background --factory-startup --python tools/build_signer.py -- <avatar_dir> public/signer.glb [preview.png] src/player/hand-rest.json
+blender --background --factory-startup --python tools/build_signer.py -- <avatar_dir> public/signers/signer-a.glb [preview.png] src/player/hand-rest.json
 ```
 
 The two Python tools that process video need MediaPipe and OpenCV. Avatar source

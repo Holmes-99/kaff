@@ -4,6 +4,8 @@ Usage:
   blender --background --factory-startup --python tools/build_signer.py -- \
       <avatar_dir> <out.glb> [preview.png] [hand-rest.json]
 
+Pass "-" for no preview. hand-rest.json is only written when it is given.
+
 <avatar_dir> is one Rocketbox avatar folder holding Export/<name>_facial.fbx or
 <name>_facial.fbx, and web/ from tools/shrink_textures.py. Rocketbox is MIT licensed:
 https://github.com/microsoft/Microsoft-Rocketbox
@@ -23,7 +25,7 @@ from mathutils import Euler, Matrix, Vector
 args = sys.argv[sys.argv.index("--") + 1:]
 AVATAR = pathlib.Path(args[0])
 OUT = pathlib.Path(args[1])
-PREVIEW = args[2] if len(args) > 2 else None
+PREVIEW = args[2] if len(args) > 2 and args[2] != "-" else None
 
 # The 16 expressions the tracker records (MediaPipe uses Apple's ARKit names).
 FACE = [
@@ -108,9 +110,15 @@ for mat in body.data.materials:
 # tracker records (tools/extract_motion.py). These were measured on
 # Female_Adult_01: the chin from the mesh profile, the forehead point (MediaPipe
 # landmark 10) a third of a face above the brow bone, and the face's sides at
-# cheek height. Remeasure them for another avatar.
-FACE_CENTRE = Vector((0.0, -0.01, 1.597))  # Blender axes, metres
-FACE_HEIGHT = 0.177
+# cheek height. The Rocketbox women share her skeleton and face size. Others
+# are placed from their nose tip the same way, scaled to their head.
+FACES = {
+    "female": (Vector((0.0, -0.01, 1.597)), 0.177),  # Blender axes, metres
+    "Male_Adult_04": (Vector((0.0, -0.0794, 1.6716)), 0.195),
+}
+FACE_CENTRE, FACE_HEIGHT = FACES.get(AVATAR.name, FACES["female"])
+if AVATAR.name.startswith("Male") and AVATAR.name not in FACES:
+    raise SystemExit(f"Measure {AVATAR.name}'s face and add it to FACES first")
 
 
 def player(p):
@@ -150,6 +158,8 @@ rest = {
 }
 
 # ---------------------------------------------------------------- export
+# The measurements travel inside the model, so the player can switch signers.
+rig["kaff"] = json.dumps(rest)
 OUT.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.gltf(
     filepath=str(OUT),
@@ -160,13 +170,13 @@ bpy.ops.export_scene.gltf(
     export_animations=False,
     export_apply=False,
     export_yup=True,
+    export_extras=True,
 )
 print(f"Wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")
-REST = OUT.parent.parent / "src" / "player" / "hand-rest.json"
 if len(args) > 3:
     REST = pathlib.Path(args[3])
-REST.write_text(json.dumps(rest, indent=1))
-print(f"Wrote {REST}")
+    REST.write_text(json.dumps(rest, indent=1))
+    print(f"Wrote {REST}")
 
 # ---------------------------------------------------------------- preview
 if PREVIEW:

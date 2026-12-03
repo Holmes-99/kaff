@@ -95,7 +95,8 @@ export function YouTube({ videoId, title, onClock, onError }: {
         videoId,
         width: "100%",
         height: "100%",
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+        // YouTube's own captions show every sung word, which Kaff itself never copies.
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, cc_load_policy: 1, cc_lang_pref: "en", hl: "en" },
         events: {
           onReady: () => { if (!gone) onClock({ time, seek }); },
           onError: () => { if (!gone) onError(); },

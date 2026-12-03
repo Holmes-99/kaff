@@ -107,7 +107,7 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
         ? <p className="stage-message" role="alert">The song couldn't load. Check your connection, or try again later.</p>
         : <YouTube videoId={music!.video} title={`${song.title} by ${song.artist}, from YouTube`}
           onClock={setClock} onError={() => setFailed(true)} />)}
-      {playing && <p className="quiet">She signs each word as it is sung. Tap a word at the top to
+      {playing && <p className="quiet">She signs the words Kaff has signs for. The video shows every word in its captions. Tap a word at the top to
         hear that part again. The song plays from its official YouTube video.</p>}
 
       <div className="song-actions">

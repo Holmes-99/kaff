@@ -423,6 +423,28 @@ main, .page-message {
   .captions button:hover { opacity: 0.9; }
 }
 
+/* How to make the sign: one small line in the bottom corner of the stage. */
+.tip {
+  position: absolute;
+  inset-block-end: 0.75rem;
+  inset-inline-start: 0.75rem;
+  max-inline-size: min(17rem, calc(100% - 1.5rem));
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--indigo) 82%, transparent);
+  color: var(--cotton);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-wrap: pretty;
+  pointer-events: none;
+}
+.tip-word {
+  display: block;
+  color: var(--turquoise);
+  font: 600 0.75rem/1rem var(--display);
+  letter-spacing: 0.04em;
+}
+
 /* ---------------------------------------------------------------- songs */
 
 .songs, .song { display: grid; gap: 1.25rem; align-content: start; }
@@ -626,3 +648,40 @@ main:focus { outline: none; }
   [aria-pressed="true"], [aria-current="true"], [aria-current="step"], [aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .stones::before { border-color: CanvasText; }
 }
+
+/* First-visit guide: everything dims except the one thing to tap. */
+.guide { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.guide-hole {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  border-radius: 16px;
+  box-shadow: 0 0 0 200vmax rgb(10 12 40 / 0.62), 0 0 0 3px var(--turquoise);
+}
+.guide-line {
+  position: fixed;
+  display: grid;
+  gap: 0.75rem;
+  inline-size: min(20rem, calc(100vw - 1.5rem));
+  padding: 1rem;
+  border-radius: 16px;
+  background: var(--cotton);
+  color: var(--indigo);
+  pointer-events: auto;
+  animation: guide-in 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.guide-line p { font-weight: 500; text-wrap: pretty; }
+.guide-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.guide-actions button {
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.guide-skip { background: transparent; color: var(--indigo); }
+.guide-ok { background: var(--indigo); color: var(--cotton); }
+@keyframes guide-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .guide-line { animation-name: guide-fade; }
+}
+@keyframes guide-fade { from { opacity: 0; } }

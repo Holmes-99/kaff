@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { SignStage, type ViewName } from "./player/SignStage";
 import type { SignData } from "./player/types";
 import { characterUrl } from "./signs";
+import { TIPS } from "./tips";
 import type { SongClock } from "./YouTube";
 
 export type Speed = "slow" | "medium" | "real";
@@ -20,6 +21,9 @@ const VIEWS: { id: ViewName; label: string }[] = [
   { id: "hand", label: "Hand" },
 ];
 const PATH_KEY = "kaff.path.v1";
+/** With a song, how long before and after its moment a word stays lit, in seconds. */
+const LEAD_IN = 0.45;
+const LIT_FOR = 2.2;
 
 function readPath() {
   try {
@@ -58,6 +62,8 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   const [view, setView] = useState<ViewName | null>("front");
   /** The sign she is on, for the captions. */
   const [on, setOn] = useState(0);
+  /** With a song: whether her word is being sung right now, or the song is between signed words. */
+  const [live, setLive] = useState(true);
   const beganRef = useRef(0);
   const rateRef = useRef(1);
   const trackRef = useRef<HTMLOListElement>(null);
@@ -130,23 +136,35 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
     beganRef.current = performance.now();
     let raf = 0;
     let last = -1;
+    let wasLive = true;
+    setLive(true);
     const tick = (now: number) => {
       const song = musicRef.current;
       let index: number;
+      let isLive = true;
       if (song) {
         // The song is the clock. Before it starts she waits at rest.
-        index = stage.showTimeline(song.clock ? song.clock.time() : -1, song.cues);
+        const time = song.clock ? song.clock.time() : -1;
+        index = stage.showTimeline(time, song.cues);
+        // A word lights up from just before it is sung until she has signed it,
+        // then dims while the song sings lines she has no sign for.
+        const cue = song.cues[index];
+        isLive = time >= cue - LEAD_IN && time < cue + LIT_FOR;
+        // Before the first word no word has been sung yet.
+        if (time < cue - LEAD_IN) index = -1;
       } else {
         const at = (((now - beganRef.current) / 1000) % loop + loop) % loop;
         stage.showLoop(at, rate);
         index = stage.signAt(at, rate);
       }
       if (index !== last) setOn((last = index));
+      if (isLive !== wasLive) setLive((wasLive = isLive));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [key, ready, speed]);
+
 
   /** Jump back (or forward) to a sign: the hand moves into it from where it is now. */
   const jump = (index: number) => {
@@ -164,7 +182,7 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   // Keep the current word in the middle of the caption line, like a ticker.
   useEffect(() => {
     const track = trackRef.current;
-    const word = track?.children[on] as HTMLElement | undefined;
+    const word = track?.children[Math.max(0, on)] as HTMLElement | undefined;
     if (!track || !word) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     track.scrollTo({ left: word.offsetLeft - track.clientWidth / 2 + word.offsetWidth / 2,
@@ -178,6 +196,8 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   };
 
   const shown = ready && signs !== null;
+  // How to make the sign she is on, in a few words. With a song, only while its word is sung.
+  const tip = controls && shown && live ? TIPS[signs[Math.max(0, on)]?.id ?? ""] : undefined;
   return (
     <div className="player">
       <div className="stage" ref={frameRef}>
@@ -187,12 +207,13 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
           <ol className="captions" ref={trackRef} aria-label="Words she signs. Choose one to see it again.">
             {captions.map((word, i) => (
               <li key={i}>
-                <button type="button" data-on={i === on ? "now" : i < on ? "past" : "next"}
-                  aria-current={i === on ? "true" : undefined} onClick={() => jump(i)}>{word}</button>
+                <button type="button" data-on={i === on && live ? "now" : i <= on ? "past" : "next"}
+                  aria-current={i === on && live ? "true" : undefined} onClick={() => jump(i)}>{word}</button>
               </li>
             ))}
           </ol>
         )}
+        {tip && <p className="tip" aria-live="polite"><span className="tip-word">{signs![Math.max(0, on)].label}</span> {tip}</p>}
         {error && <p className="stage-message" role="alert">{error}</p>}
       </div>
       {controls && <div className="player-controls">
@@ -212,6 +233,7 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
         {!following && <div className="segmented" role="group" aria-label="Speed">
           {SPEEDS.map((s) => (
             <button key={s.id} type="button" aria-pressed={speed === s.id} disabled={!shown}
+                data-guide={s.id === "slow" ? "slow" : undefined}
               onClick={() => setSpeed(s.id)}>{s.label}</button>
           ))}
         </div>}

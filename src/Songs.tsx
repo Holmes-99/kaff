@@ -132,8 +132,8 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
         <a className="primary cta" href={`#/sing/${song.id}`}>{done ? "Practise these signs again" : "Learn these signs"}</a>
         <a href={signedLink(song)} target="_blank" rel="noreferrer">See it signed on TikTok</a>
       </div>
-      <p className="quiet">Lyrics and their timing come from LRCLIB. Each word's moment is worked out
-        from its line, so a word can light a moment early or late.</p>
+      <p className="quiet">Lyrics come from LRCLIB. When each word lights up was measured from the
+        song itself; a few lines that couldn't be heard clearly are spread out evenly instead.</p>
     </main>
   );
 }

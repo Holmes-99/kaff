@@ -20,7 +20,10 @@ function offsetAt(offset: LyricsSource["offset"], t: number) {
   return at;
 }
 
-/** When each word of each line starts, measured from the song (tools/time_songs.mjs). */
+/**
+ * When each word of each line starts, in seconds after the line's LRCLIB time,
+ * measured from the song (tools/time_songs.mjs). Null where it couldn't be heard.
+ */
 const MEASURED = lyricTimes as Record<string, (number[] | null)[]>;
 
 interface Word { text: string; t: number; signed: boolean }
@@ -54,7 +57,8 @@ async function loadLyrics(song: string, source: LyricsSource, signs: string[]): 
     // Where the song was measured, each word starts where it is really sung.
     const heard = MEASURED[song]?.[i];
     if (heard && heard.length === parts.length) {
-      return { t: line.t, words: parts.map((text, j) => ({ text, t: line.t + heard[j], signed: isSigned(text) })) };
+      // A line sung early comes up as its first word starts.
+      return { t: line.t + Math.min(0, heard[0]), words: parts.map((text, j) => ({ text, t: line.t + heard[j], signed: isSigned(text) })) };
     }
     const letters = parts.reduce((n, p) => n + p.length, 0) || 1;
     let before = 0;

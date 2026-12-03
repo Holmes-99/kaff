@@ -30,7 +30,11 @@ the music, because both are copyrighted.
 
 Between signs the arm rises from rest and lowers again, and in a phrase the hand
 moves smoothly from one sign into the next. The signer breathes, blinks and
-sways a little, and her face is a little more expressive than the tracking alone.
+sways a little, and her face is a little more expressive than the tracking alone. Her finger joints bend like hinges, so tracking noise can't twist them sideways, and her resting face has a soft smile that fades for sad or angry signs.
+
+When she signs several words in a row (a phrase, or a song's words), captions
+glide along the top of the stage with the current word lit. Tap any word to go
+back to it.
 
 > **This is an early prototype. No sign has been checked by a fluent Deaf signer.**
 > Don't use it as your only source, and get the signs reviewed before sharing it as

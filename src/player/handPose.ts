@@ -44,7 +44,17 @@ export function palmTurn(p: Vector3[]): Quaternion {
  * bone, so fingers can't stretch. Each joint takes the shortest turn from its
  * parent, like a hinge.
  */
-function poseHand(shape: Vec3[], restPts: Vector3[], restPalm: Quaternion) {
+/**
+ * How far the middle and end joints of a finger may bend, in radians: back
+ * (negative) and towards the palm. A little looser than a typical hand.
+ */
+const BEND: [number, number][] = [
+  [MathUtils.degToRad(-8), MathUtils.degToRad(110)],
+  [MathUtils.degToRad(-15), MathUtils.degToRad(90)],
+];
+
+/** flex is 1 for the right hand and -1 for the left: which way a curl turns. */
+function poseHand(shape: Vec3[], restPts: Vector3[], restPalm: Quaternion, flex: number) {
   const pts = shape.map((v) => new Vector3(...v));
   const palm = palmTurn(pts).multiply(restPalm.clone().invert());
   const turns = [palm];
@@ -68,6 +78,15 @@ function poseHand(shape: Vec3[], restPts: Vector3[], restPalm: Quaternion) {
         want.addScaledVector(axis, -want.dot(axis));
         if (want.lengthSq() < 1e-6) want.copy(have);
         want.normalize();
+        // A real finger joint curls towards the palm and barely bends back.
+        // Blurred frames often bend it back or fold it past its limit, which
+        // looks broken, so each bend is kept within what a hand can do.
+        const bone = joints[ids[k]].clone().sub(joints[ids[k - 1]]);
+        bone.addScaledVector(axis, -bone.dot(axis)).normalize();
+        const bend = flex * Math.sign(bone.clone().cross(want).dot(axis)) * bone.angleTo(want);
+        const [least, most] = BEND[k - 1];
+        const kept = MathUtils.clamp(bend, least, most);
+        if (kept !== bend) want.copy(bone).applyAxisAngle(axis, kept * flex).normalize();
       }
       const turn = new Quaternion().setFromUnitVectors(have, want).multiply(parent);
       turns.push(turn);
@@ -110,6 +129,35 @@ function roughDepth(wrist: PosePoint, a: PosePoint, b: PosePoint): number {
   return 0.42 + 1.8 * (Math.min(0.45, Math.max(0.15, reach)) - 0.28);
 }
 
+/**
+ * In a fast move the hand blurs and the tracker guesses its fingers, so they
+ * flicker. The faster the wrist moves, the more each frame's finger shape is
+ * averaged with its neighbours' (up to about a tenth of a second). Still
+ * hands keep every frame as recorded. Gaps are never averaged across.
+ */
+function steadyShapes(frames: SignData["frames"]): (Vec3[] | null)[] {
+  const speed = frames.map((f, i) => {
+    const a = frames[i - 1]?.hand, b = frames[i + 1]?.hand;
+    if (!f.hand || !a || !b) return 0;
+    const dt = frames[i + 1].t - frames[i - 1].t;
+    return Math.hypot(b.at[0][0] - a.at[0][0], b.at[0][1] - a.at[0][1]) / Math.max(dt, 1e-3);
+  });
+  return frames.map((f, i) => {
+    if (!f.hand) return null;
+    const sigma = 0.015 + 0.05 * MathUtils.smoothstep(speed[i], 2, 8);
+    const sum = f.hand.shape.map(() => [0, 0, 0]);
+    let weight = 0;
+    const add = (k: number) => {
+      const w = Math.exp(-(((frames[k].t - f.t) / sigma) ** 2) / 2);
+      frames[k].hand!.shape.forEach((v, j) => { sum[j][0] += w * v[0]; sum[j][1] += w * v[1]; sum[j][2] += w * v[2]; });
+      weight += w;
+    };
+    for (let k = i; k >= 0 && frames[k].hand && f.t - frames[k].t < 3 * sigma; k--) add(k);
+    for (let k = i + 1; k < frames.length && frames[k].hand && frames[k].t - f.t < 3 * sigma; k++) add(k);
+    return sum.map(([x, y, z]) => [x / weight, y / weight, z / weight] as Vec3);
+  });
+}
+
 export function poseSign(sign: SignData, frontSurface: BodySurface): PosedFrame[] {
   const restPts = restJoints(sign.hand);
   const restPalm = palmTurn(restPts);
@@ -117,9 +165,10 @@ export function poseSign(sign: SignData, frontSurface: BodySurface): PosedFrame[
   const posed: PosedFrame[] = [];
   let depth = 0.45;
 
-  for (const f of sign.frames) {
-    if (!f.hand) continue; // gaps stay gaps; the player marks and bridges them
-    const { turns, joints } = poseHand(f.hand.shape, restPts, restPalm);
+  const shapes = steadyShapes(sign.frames);
+  sign.frames.forEach((f, i) => {
+    if (!f.hand) return; // gaps stay gaps; the player marks and bridges them
+    const { turns, joints } = poseHand(shapes[i]!, restPts, restPalm, sign.hand === "right" ? 1 : -1);
     const [x, y] = placeXY(f.hand, joints);
     if (f.pose) {
       depth = roughDepth(f.pose[`wrist${suffix}`], f.pose.shoulderL, f.pose.shoulderR);
@@ -132,7 +181,7 @@ export function poseSign(sign: SignData, frontSurface: BodySurface): PosedFrame[
       joints,
       elbow: elbow ? new Vector3(elbow.at[0], elbow.at[1], 0) : null,
     });
-  }
+  });
 
   // Only the estimated depth is smoothed (over about 0.1 s). Hand shape, screen
   // position and timing stay as recorded.

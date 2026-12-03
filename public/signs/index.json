@@ -1125,5 +1125,304 @@
    "clipStart": 0.704,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
+ },
+ {
+  "id": "because",
+  "label": "BECAUSE",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 0.8704,
+  "fps": 29.872,
+  "tracked": [
+   0.1339,
+   0.7365
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "because/gtsignstudy4a.8033-because-2023_01_29_17_22_35.817-0.mp4",
+   "clipStart": 0.4017,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "room",
+  "label": "ROOM",
+  "group": "Songs",
+  "hand": "left",
+  "note": "This signer uses their left hand. Usually signed with both hands. This recording shows one.",
+  "seconds": 0.8667,
+  "fps": 30.0,
+  "tracked": [
+   0.1334,
+   0.7334
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "room/gtsignstudy4a.8036-room-2023_01_25_15_49_04.301-0.mp4",
+   "clipStart": 0.7333,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "sun",
+  "label": "SUN",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.3667,
+  "fps": 30.0,
+  "tracked": [
+   0.1334,
+   1.3334
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "sun/gtsignstudy4a.8039-sun-2023_01_22_13_53_31.461-0.mp4",
+   "clipStart": 0.1333,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "time",
+  "label": "TIME",
+  "group": "Songs",
+  "hand": "right",
+  "note": "Usually tapped on the back of the other wrist. This recording shows one hand.",
+  "seconds": 1.0726,
+  "fps": 29.834,
+  "tracked": [
+   0.1341,
+   0.9385
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "time/gtsignstudy4a.8033-time-2023_01_30_01_06_49.311-0.mp4",
+   "clipStart": 0.3017,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "every",
+  "label": "EVERY",
+  "group": "Songs",
+  "hand": "left",
+  "note": "This signer uses their left hand. Usually signed with both hands. This recording shows one.",
+  "seconds": 1.0113,
+  "fps": 29.666,
+  "tracked": [
+   0.1348,
+   0.8764
+  ],
+  "foundPct": 96,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "every/gtsignstudy4a.8035-every-2023_01_29_11_42_32.901-0.mp4",
+   "clipStart": 0.5056,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "yourself",
+  "label": "YOURSELF",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.6667,
+  "fps": 30.0,
+  "tracked": [
+   0.1334,
+   1.5334
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "yourself/gtsignstudy4a.8039-yourself-2023_01_25_22_16_12.051-0.mp4",
+   "clipStart": 0.1333,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "go",
+  "label": "GO",
+  "group": "Songs",
+  "hand": "right",
+  "note": "Usually signed with both hands. This recording shows one.",
+  "seconds": 0.9721,
+  "fps": 29.829,
+  "tracked": [
+   0.134,
+   0.838
+  ],
+  "foundPct": 95,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "go/gtsignstudy4a.8032-go-2023_01_28_23_22_44.605-0.mp4",
+   "clipStart": 0.3688,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "story",
+  "label": "STORY",
+  "group": "Songs",
+  "hand": "right",
+  "note": "Usually signed with both hands. This recording shows one.",
+  "seconds": 1.9779,
+  "fps": 29.83,
+  "tracked": [
+   0.0,
+   1.9779
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "story/gtsignstudy4a.8038-story-2023_01_26_11_11_03.084-0.mp4",
+   "clipStart": 0.0,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "fall",
+  "label": "FALL",
+  "group": "Songs",
+  "hand": "right",
+  "note": "Usually two fingers fall from the other hand's palm. This recording shows one hand.",
+  "seconds": 1.3666,
+  "fps": 30.0,
+  "tracked": [
+   0.1333,
+   1.2333
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "fall/gtsignstudy4a.8039-fall-2023_01_24_14_05_35.336-0.mp4",
+   "clipStart": 0.6667,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "sad",
+  "label": "SAD",
+  "group": "Songs",
+  "hand": "right",
+  "note": "Usually signed with both hands. This recording shows one.",
+  "seconds": 1.0393,
+  "fps": 29.83,
+  "tracked": [
+   0.1341,
+   0.9052
+  ],
+  "foundPct": 96,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "sad/gtsignstudy4a.8038-sad-2023_01_25_19_48_05.227-0.mp4",
+   "clipStart": 0.5028,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "cry",
+  "label": "CRY",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.3666,
+  "fps": 30.0,
+  "tracked": [
+   0.1333,
+   1.2333
+  ],
+  "foundPct": 97,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "cry/gtsignstudy4a.8039-cry-2023_01_25_22_20_18.770-0.mp4",
+   "clipStart": 0.4667,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "smile",
+  "label": "SMILE",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.0417,
+  "fps": 29.888,
+  "tracked": [
+   0.1334,
+   0.9084
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "smile/gtsignstudy4a.8038-smile-2023_01_27_12_56_34.935-0.mp4",
+   "clipStart": 0.4333,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "dance",
+  "label": "DANCE",
+  "group": "Songs",
+  "hand": "left",
+  "note": "This signer uses their left hand. Usually the fingers swing over the other hand's palm. This recording shows one hand.",
+  "seconds": 1.0666,
+  "fps": 29.999,
+  "tracked": [
+   0.1333,
+   0.9333
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "dance/gtsignstudy4a.8037-dance-2023_01_28_15_11_18.517-0.mp4",
+   "clipStart": 0.3667,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
  }
 ]

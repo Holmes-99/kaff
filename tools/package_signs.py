@@ -78,10 +78,26 @@ TIME = [
     ("yesterday", "YESTERDAY", "yesterday_01", None),
     ("will", "WILL", "will_01", None),
 ]
+BOTH = "Usually signed with both hands. This recording shows one."
+SONGS = [
+    ("because", "BECAUSE", "because_02", None),
+    ("room", "ROOM", "room_02", LEFT + " " + BOTH),
+    ("sun", "SUN", "sun_01", None),
+    ("time", "TIME", "time_02", "Usually tapped on the back of the other wrist. This recording shows one hand."),
+    ("every", "EVERY", "every_01", LEFT + " " + BOTH),
+    ("yourself", "YOURSELF", "yourself_01", None),
+    ("go", "GO", "go_04", BOTH),
+    ("story", "STORY", "story_02", BOTH),
+    ("fall", "FALL", "fall_03", "Usually two fingers fall from the other hand's palm. This recording shows one hand."),
+    ("sad", "SAD", "sad_04", BOTH),
+    ("cry", "CRY", "cry_03", None),
+    ("smile", "SMILE", "smile_03", None),
+    ("dance", "DANCE", "dance_01", LEFT + " Usually the fingers swing over the other hand's palm. This recording shows one hand."),
+]
 SIGNS = ([("Everyday", *s) for s in EVERYDAY] + [("Colours", *s) for s in COLOURS]
          + [("Family", *s) for s in FAMILY] + [("Food", *s) for s in FOOD]
          + [("Feelings", *s) for s in FEELINGS] + [("World", *s) for s in WORLD]
-         + [("Time", *s) for s in TIME])
+         + [("Time", *s) for s in TIME] + [("Songs", *s) for s in SONGS])
 
 sources = {m["file"].removesuffix(".mp4"): m["source"]
            for m in json.loads(manifest_path.read_text(encoding="utf-8"))}

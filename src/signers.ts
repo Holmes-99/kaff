@@ -15,6 +15,7 @@ const signer = (id: string, name: string): SignerChoice => ({
 });
 
 export const SIGNERS: SignerChoice[] = [
+  signer("e", "Hana"),
   signer("a", "Lina"),
   signer("b", "Maya"),
 ];

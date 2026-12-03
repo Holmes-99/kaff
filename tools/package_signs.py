@@ -101,6 +101,10 @@ MORE_SONGS = [
     ("touch", "TOUCH", "touch_01", "Usually the middle finger touches the back of the other hand. This recording shows one hand."),
     ("brother", "BROTHER", "brother_03", "Usually ends on the other hand. This recording shows one hand."),
     ("now", "NOW", "now_01", BOTH),
+    ("face", "FACE", "face_02", None),
+    ("head", "HEAD", "head_02", None),
+    ("stay", "STAY", "stay_02", None),
+    ("think", "THINK", "think_01", LEFT),
 ]
 SIGNS = ([("Everyday", *s) for s in EVERYDAY] + [("Colours", *s) for s in COLOURS]
          + [("Family", *s) for s in FAMILY] + [("Food", *s) for s in FOOD]

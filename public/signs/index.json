@@ -1562,5 +1562,97 @@
    "clipStart": 0.4,
    "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
   }
+ },
+ {
+  "id": "face",
+  "label": "FACE",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.1397,
+  "fps": 29.833,
+  "tracked": [
+   0.1341,
+   1.0056
+  ],
+  "foundPct": 93,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "face/gtsignstudy4a.8033-face-2023_01_29_11_29_09.207-0.mp4",
+   "clipStart": 1.0391,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "head",
+  "label": "HEAD",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 2.0112,
+  "fps": 29.833,
+  "tracked": [
+   0.0,
+   2.0112
+  ],
+  "foundPct": 97,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "head/gtsignstudy4a.8033-head-2023_01_29_11_59_29.438-0.mp4",
+   "clipStart": 0.0,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "stay",
+  "label": "STAY",
+  "group": "Songs",
+  "hand": "right",
+  "note": null,
+  "seconds": 1.3,
+  "fps": 30.0,
+  "tracked": [
+   0.1334,
+   1.1667
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "stay/gtsignstudy4a.8039-stay-2023_01_25_22_16_12.051-0.mp4",
+   "clipStart": 0.5333,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
+ },
+ {
+  "id": "think",
+  "label": "THINK",
+  "group": "Songs",
+  "hand": "left",
+  "note": "This signer uses their left hand.",
+  "seconds": 1.1333,
+  "fps": 30.0,
+  "tracked": [
+   0.1333,
+   1.0
+  ],
+  "foundPct": 100,
+  "reviewed": false,
+  "source": {
+   "dataset": "PopSign v1.0",
+   "by": "Georgia Tech",
+   "licence": "CC BY 4.0",
+   "file": "think/gtsignstudy4a.8037-think-2023_01_28_13_44_52.854-1.mp4",
+   "clipStart": 0.3667,
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+  }
  }
 ]

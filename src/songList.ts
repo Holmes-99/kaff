@@ -1,10 +1,11 @@
 import type { Lesson } from "./course";
+import type { LyricsSource } from "./Lyrics";
 import timings from "./songTimings.json";
 
 /**
  * A song people sign along to on TikTok and YouTube. Kaff teaches single words
- * that are sung in it, never the lyrics themselves: the words are listed in no
- * particular order, and the song stays on its own site.
+ * that are sung in it. The song plays from its own site, and its timed lyrics
+ * are fetched from LRCLIB while it plays.
  */
 export interface Song {
   id: string;
@@ -14,6 +15,8 @@ export interface Song {
   about: string;
   /** Sign ids for words sung in the song. */
   signs: string[];
+  /** Its timed lyrics on LRCLIB. */
+  lyrics: LyricsSource;
 }
 
 export const SONGS: Song[] = [
@@ -23,6 +26,7 @@ export const SONGS: Song[] = [
     artist: "She & Him",
     about: "A soft 2008 song that came back on TikTok in 2025 under slow, misty videos. It keeps coming back to faces, memories and falling in love.",
     signs: ["face", "see", "think", "head", "stay", "fall"],
+    lyrics: { lrclib: 580834, offset: 0 },
   },
   {
     id: "mystery-of-love",
@@ -30,6 +34,7 @@ export const SONGS: Song[] = [
     artist: "Sufjan Stevens",
     about: "The gentle song from Call Me by Your Name, a TikTok favourite for slow signed covers. Its famous line about sorrow is signed here with SAD.",
     signs: ["eye", "first", "kiss", "touch", "brother", "sad"],
+    lyrics: { lrclib: 1009599, offset: 0 },
   },
   {
     id: "happy",
@@ -37,6 +42,7 @@ export const SONGS: Song[] = [
     artist: "Pharrell Williams",
     about: "One of the most signed songs online, from Deaf film camps to school choirs. The hook is one word you already know.",
     signs: ["happy", "because", "room", "sun"],
+    lyrics: { lrclib: 7957893, offset: 5.4 },
   },
   {
     id: "a-thousand-years",
@@ -44,6 +50,7 @@ export const SONGS: Song[] = [
     artist: "Christina Perri",
     about: "A slow love song, which makes it a favourite for signed covers on TikTok. Slow songs give your hands time.",
     signs: ["time", "every", "will"],
+    lyrics: { lrclib: 315790, offset: 2 },
   },
   {
     id: "love-yourself",
@@ -51,6 +58,7 @@ export const SONGS: Song[] = [
     artist: "Justin Bieber",
     about: "A gentle, talky song with lots of everyday words, often covered in sign language on TikTok.",
     signs: ["yourself", "mom", "like", "go"],
+    lyrics: { lrclib: 543485, offset: 9.4 },
   },
   {
     id: "moral-of-the-story",
@@ -58,6 +66,7 @@ export const SONGS: Song[] = [
     artist: "Ashe",
     about: "A sad, honest song with over a million views for its signed cover on TikTok.",
     signs: ["story", "fall", "not"],
+    lyrics: { lrclib: 1155393, offset: 0 },
   },
 ];
 

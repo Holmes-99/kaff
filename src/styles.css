@@ -685,3 +685,46 @@ main:focus { outline: none; }
   .guide-line { animation-name: guide-fade; }
 }
 @keyframes guide-fade { from { opacity: 0; } }
+
+/* Song lyrics under the signer: the line before, the one being sung, the next. */
+.lyrics {
+  margin: 16px 0;
+  padding: 16px 20px;
+  border-radius: var(--clay-radius);
+  background: var(--indigo);
+  box-shadow: var(--clay-well);
+  text-align: center;
+}
+.lyrics-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 2px;
+  margin: 0;
+  min-height: 1.6em;
+  line-height: 1.6;
+  transition: opacity 200ms var(--ease-out);
+}
+.lyrics-line[data-on="past"], .lyrics-line[data-on="next"] { font-size: 0.95rem; opacity: 0.45; }
+.lyrics-line[data-on="now"] { font-size: 1.25rem; margin: 4px 0; }
+.lyrics-word {
+  font: inherit;
+  color: var(--cotton-dim);
+  background: none;
+  border: 0;
+  padding: 2px 3px;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+.lyrics-line[data-on="now"] .lyrics-word { color: rgb(198 201 234 / 0.55); }
+.lyrics-line[data-on="now"] .lyrics-word[data-sung] { color: var(--cotton); }
+.lyrics-word[data-signed] { color: var(--fuchsia-light) !important; }
+.lyrics-word[data-current] { background: var(--indigo-raised); }
+.lyrics-word:active { background: var(--indigo-line); }
+.lyrics-word:focus-visible { outline: 2px solid var(--fuchsia-light); outline-offset: 1px; }
+@media (hover: hover) and (pointer: fine) {
+  .lyrics-word:hover { background: var(--indigo-raised); color: var(--cotton); }
+}
+.lyrics-message { text-align: center; margin: 16px 0; }

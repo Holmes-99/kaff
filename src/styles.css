@@ -372,6 +372,9 @@ main, .page-message {
 .practice-sign { display: grid; gap: 0.75rem; }
 .list-title { margin-block-end: -0.5rem; color: var(--cotton-dim); font-size: 0.9375rem; }
 .phrase-grid { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+.practice > section:not(.practice-sign) { display: grid; gap: 1.25rem; }
+.sign-grid.letter-grid { grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr)); gap: 0.5rem; }
+.letter-grid button { padding-inline: 0; border-radius: 16px; }
 .gloss { color: var(--cotton); font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; }
 .sign-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.75rem; }
 .sign-grid button {
@@ -629,9 +632,10 @@ main:focus { outline: none; }
   .practice { max-inline-size: 60rem; }
   .practice:has(.practice-sign) { grid-template-columns: minmax(0, 1fr) 20rem; align-items: start; }
   .practice:has(.practice-sign) h1 { grid-column: 1 / -1; }
-  .practice:has(.practice-sign) .practice-sign { grid-row: 2 / span 4; }
+  .practice:has(.practice-sign) .practice-sign { grid-row: 2 / span 6; }
   .practice:has(.practice-sign) > :not(h1, .practice-sign) { grid-column: 2; }
   .practice:has(.practice-sign) .sign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .practice:has(.practice-sign) .sign-grid.letter-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .practice:has(.practice-sign) .phrase-grid { grid-template-columns: minmax(0, 1fr); }
   .lesson { max-inline-size: 44rem; }
 }

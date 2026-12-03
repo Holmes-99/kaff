@@ -23,7 +23,7 @@ Every unit ends with a review lesson. **Practice** lists every sign and phrase
 you have unlocked, so you can go back to any of them.
 
 **Learn with songs** picks songs people often sign along to on TikTok and
-YouTube (Mystery of Love, Happy, A Thousand Years, Love Yourself and Moral of
+YouTube (I Thought I Saw Your Face Today, Mystery of Love, Happy, A Thousand Years, Love Yourself and Moral of
 the Story). Each song teaches the signs for a few single words sung in it, as a
 short lesson. **Play the song** plays the official YouTube video in the page and
 the signer signs each word as it is sung; tapping a word in the captions moves
@@ -100,7 +100,7 @@ repository because they show people's faces.
 - No letters or numbers: the source has no recordings of them.
 - Left out after checking: YES and YELLOW (wrong hand shape in 3D), WHITE (unusual
   form) WHO (hand tracked in under 80% of frames) THINK (the hand misses the forehead), and
-  WAIT, PERSON, SAY, FIND (no usable clip in the part downloaded) and FEET (looks fingerspelled).
+  WAIT, PERSON, SAY, FIND (no usable clip in the part downloaded), FEET (looks fingerspelled) and TREE (hand not tracked well enough).
 - NO is the least precise sign, because its fast finger snap is hard to track.
 - Each recording shows one person's version. Nothing is mirrored.
 - A sign may start or end too early or too late.

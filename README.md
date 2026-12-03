@@ -4,8 +4,8 @@ Kaff helps beginners learn American Sign Language (ASL) signs. Each sign comes
 from a recording of a real person, shown on a 3D signer you can turn to see from
 any angle. *Kaff* means "palm of the hand" in Arabic.
 
-The home page explains the course. The course itself is a path of 29 short
-lessons in 7 units, teaching 49 signs and 12 short phrases such as MY CAT CUTE
+The home page explains the course. The course itself is a path of 30 short
+lessons in 7 units, teaching 53 signs and 13 short phrases such as MY CAT CUTE
 ("My cat is cute."). Lessons unlock in order. In each lesson you:
 
 1. **Meet a sign or phrase:** watch it repeat, and turn the signer to see it from
@@ -21,6 +21,12 @@ lessons in 7 units, teaching 49 signs and 12 short phrases such as MY CAT CUTE
 
 Every unit ends with a review lesson. **Practice** lists every sign and phrase
 you have unlocked, so you can go back to any of them.
+
+**Learn with songs** picks songs people often sign along to on TikTok and
+YouTube (Happy, A Thousand Years, Love Yourself and Moral of the Story). Each
+song teaches the signs for a few single words sung in it, as a short lesson,
+and links out to the song and to signed covers. Kaff never shows lyrics or plays
+the music, because both are copyrighted.
 
 Between signs the arm rises from rest and lowers again, and in a phrase the hand
 moves smoothly from one sign into the next. The signer breathes, blinks and
@@ -75,14 +81,16 @@ repository because they show people's faces.
 - The face uses 16 tracked expressions (blinks, brows, jaw and mouth), so facial
   grammar may still be unclear.
 - In HOME, the left hand moves out beside the head. That is in the recording itself.
-- All 49 recordings are one-handed. HAPPY and CAT are often signed with both
-  hands. BAD, DOG, FOOD, GIRL, HOME, LATER, MAD, MILK, NO, ORANGE, SEE, TOMORROW,
-  WE and YUCKY are signed left-handed, and the app says so.
+- All 62 recordings are one-handed. CAT, DANCE, EVERY, FALL, GO, HAPPY, ROOM,
+  SAD, STORY and TIME are usually signed with both hands, and the app says so.
+  BAD, DANCE, DOG, EVERY, FOOD, GIRL, HOME, LATER, MAD, MILK, NO, ORANGE, ROOM,
+  SEE, TOMORROW, WE and YUCKY are signed left-handed.
 - A phrase joins separate recordings of different people, so a fluent signer
   would flow it together more smoothly.
 - No letters or numbers: the source has no recordings of them.
 - Left out after checking: YES and YELLOW (wrong hand shape in 3D), WHITE (unusual
-  form) WHO (hand tracked in under 80% of frames) and THINK (the hand misses the forehead).
+  form) WHO (hand tracked in under 80% of frames) THINK (the hand misses the forehead), and
+  WAIT, PERSON and SAY (no usable clip in the part downloaded).
 - NO is the least precise sign, because its fast finger snap is hard to track.
 - Each recording shows one person's version. Nothing is mirrored.
 - A sign may start or end too early or too late.

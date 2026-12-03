@@ -17,8 +17,6 @@ const signer = (id: string, name: string): SignerChoice => ({
 export const SIGNERS: SignerChoice[] = [
   signer("a", "Lina"),
   signer("b", "Maya"),
-  signer("c", "Salma"),
-  signer("d", "Omar"),
 ];
 
 const KEY = "kaff.signer";

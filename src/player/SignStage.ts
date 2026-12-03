@@ -5,7 +5,7 @@ import { poseSign, type BodySurface } from "./handPose";
 import { ease, sample, smooth, type Track } from "./motion";
 import { Signer } from "./signer";
 import { bodySurface } from "./surface";
-import type { Side, SignData, SignFrame } from "./types";
+import type { Performance, Side, SignData, SignFrame } from "./types";
 
 export type ViewName = "front" | "side" | "mine" | "hand";
 
@@ -31,6 +31,14 @@ const READY = 0.4;
 const SETTLE = 0.12;
 /** The least time a move into the next sign gets, when signs are sped up. */
 const MIN_MOVE = 0.3;
+
+// Whole performances.
+/** A hand lost for longer than this (seconds) ends its stretch. */
+const PART_GAP = 0.25;
+/** Stretches shorter than this are tracking noise and are left out. */
+const PART_MIN = 0.4;
+/** How long an arm takes to rise from rest at the start of a stretch, and to settle at its end. */
+const PART_FADE = 0.3;
 
 const PATH_COLOUR = "#1b2257"; // indigo: stands out on the pink shirt and the turquoise stage
 const PATH_SEGMENTS = 120;
@@ -97,6 +105,13 @@ export class SignStage {
   } | null = null;
   /** The sign being shown, so the Hand view knows which hand to follow. */
   private current = 0;
+  /** A whole signed performance, when one is loaded: each hand's tracked stretches. */
+  private performance: {
+    parts: Record<Side, { t0: number; t1: number; hand: Track }[]>;
+    head: Track | null;
+    face: Track | null;
+    shapes: string[];
+  } | null = null;
   private dirty = true;
   private raf = 0;
   private nextBlink = 1;
@@ -322,6 +337,96 @@ export class SignStage {
     const f1 = this.faceAt(to, to.start);
     this.signer.setFace(to.sign.faceShapes, f1.map((v, j) => ((f0[j] ?? 0) + (v - (f0[j] ?? 0)) * k) * READY), life.blink);
     this.drawPath(i, 1);
+    this.dirty = true;
+  }
+
+  /**
+   * Load a whole signed performance. Each hand is split into the stretches
+   * where the tracker could see it; between them the arm relaxes to rest.
+   */
+  setPerformance(p: Performance) {
+    this.signer.relax("right");
+    this.signer.relax("left");
+    this.rest = { right: this.signer.armPose("right"), left: this.signer.armPose("left") };
+    this.clips = [];
+    const parts: Record<Side, { t0: number; t1: number; hand: Track }[]> = { left: [], right: [] };
+    for (const side of ["left", "right"] as Side[]) {
+      // Short losses (under a quarter of a second) stay inside one stretch.
+      let run: typeof p.frames = [];
+      let lastSeen = -Infinity;
+      const close = () => {
+        const seen = run.filter((f) => f[side]);
+        if (seen.length > 0 && seen[seen.length - 1].t - seen[0].t >= PART_MIN) {
+          const sign = {
+            hand: side, faceShapes: p.faceShapes,
+            frames: run.map((f) => ({ t: f.t, hand: f[side], pose: f.pose, head: f.head, face: f.face })),
+          } as unknown as SignData;
+          const posed = poseSign(sign, this.surface);
+          if (posed.length > 1) {
+            const hand = smooth({
+              t: posed.map((x) => x.t),
+              rows: posed.map((x) => [
+                ...x.position.toArray(),
+                ...x.joints.flatMap((v) => v.toArray()),
+                ...(x.elbow ? x.elbow.toArray() : [NaN, NaN, NaN]),
+              ]),
+            }, 1.2);
+            parts[side].push({ t0: posed[0].t, t1: posed[posed.length - 1].t, hand });
+          }
+        }
+        run = [];
+      };
+      for (const f of p.frames) {
+        if (f[side]) {
+          if (f.t - lastSeen > PART_GAP) close();
+          lastSeen = f.t;
+        }
+        if (run.length > 0 || f[side]) run.push(f);
+      }
+      close();
+    }
+    const turns = p.frames.flatMap((f) => {
+      const q = headTurn(f.head);
+      return q ? [{ t: f.t, q }] : [];
+    });
+    const undo = (turns[Math.floor(turns.length / 2)]?.q ?? new THREE.Quaternion()).clone().invert();
+    let previous = new THREE.Quaternion();
+    const headRows = turns.map(({ q }) => {
+      q.multiply(undo);
+      if (q.dot(previous) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+      previous = q;
+      return q.toArray() as number[];
+    });
+    const faces = p.frames.filter((f) => f.face);
+    this.performance = {
+      parts,
+      head: turns.length === 0 ? null : smooth({ t: turns.map((x) => x.t), rows: headRows }, 2),
+      face: faces.length === 0 ? null : smooth({ t: faces.map((f) => f.t), rows: faces.map((f) => f.face!) }, 2),
+      shapes: p.faceShapes,
+    };
+    this.showPerformance(0);
+  }
+
+  /** Show the loaded performance `t` seconds in: both arms, the head and the face. */
+  showPerformance(t: number) {
+    const p = this.performance;
+    if (!p) return;
+    const life = this.life();
+    this.signer.breathe(life.breath);
+    for (const side of ["left", "right"] as Side[]) {
+      const part = p.parts[side].find((x) => t >= x.t0 && t <= x.t1);
+      if (!part) {
+        this.signer.blendArm(side, this.rest[side], this.rest[side], 0);
+        continue;
+      }
+      // Hands come in from rest and go back to it at the ends of a stretch.
+      const w = ease(Math.min(1, (t - part.t0) / PART_FADE, (part.t1 - t) / PART_FADE));
+      this.signer.reach(side, handPose(sample(part.hand, t)));
+      if (w < 1) this.signer.blendArm(side, this.rest[side], this.signer.armPose(side), w);
+    }
+    const q = p.head ? new THREE.Quaternion().fromArray(sample(p.head, t)).normalize() : new THREE.Quaternion();
+    this.signer.turnHead(q.multiply(life.sway));
+    this.signer.setFace(p.shapes, p.face ? sample(p.face, t) : [], life.blink);
     this.dirty = true;
   }
 

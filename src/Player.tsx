@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SignStage, type ViewName } from "./player/SignStage";
-import type { SignData } from "./player/types";
+import type { Performance, SignData } from "./player/types";
 import { characterUrl } from "./signs";
 import { TIPS } from "./tips";
 import type { SongClock } from "./YouTube";
@@ -21,6 +21,21 @@ const VIEWS: { id: ViewName; label: string }[] = [
   { id: "hand", label: "Hand" },
 ];
 const PATH_KEY = "kaff.path.v1";
+/** Where a performance is when the song is `time` seconds in, from its line anchors. */
+function songToPerformance(p: Performance, time: number) {
+  const a = p.anchors;
+  if (a.length === 0) return time;
+  if (time <= a[0][1]) return time - (a[0][1] - a[0][0]);
+  for (let i = 1; i < a.length; i++) {
+    if (time <= a[i][1]) {
+      const k = (time - a[i - 1][1]) / (a[i][1] - a[i - 1][1]);
+      return a[i - 1][0] + k * (a[i][0] - a[i - 1][0]);
+    }
+  }
+  const last = a[a.length - 1];
+  return time - (last[1] - last[0]);
+}
+
 /** With a song, how long before and after its moment a word stays lit, in seconds. */
 const LEAD_IN = 0.45;
 const LIT_FOR = 2.2;
@@ -50,7 +65,7 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   /** One word per sign. Shown over the stage as she signs; tap one to go back to it. */
   captions?: string[];
   /** Follow a song instead of looping: when each sign's word is sung, and the song's clock. */
-  music?: { cues: number[]; clock: SongClock | null };
+  music?: { cues: number[]; clock: SongClock | null; performance?: Performance | null };
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -72,7 +87,8 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   const following = !!music;
 
   // Effects follow the signs by name, so a new array of the same signs changes nothing.
-  const key = signs?.map((s) => s.id).join(" ") ?? null;
+  const whole = music?.performance ?? null;
+  const key = whole ? "performance" : signs?.map((s) => s.id).join(" ") ?? null;
   const signsRef = useRef(signs);
   signsRef.current = signs;
 
@@ -109,8 +125,11 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
 
   useEffect(() => {
     const stage = stageRef.current;
-    if (!signsRef.current || !ready || !stage) return;
-    stage.setSigns(signsRef.current);
+    if (!ready || !stage) return;
+    const whole = musicRef.current?.performance;
+    if (whole) stage.setPerformance(whole);
+    else if (signsRef.current) stage.setSigns(signsRef.current);
+    else return;
     stage.setView("front", false);
     setView("front");
   }, [key, ready]);
@@ -142,7 +161,12 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
       const song = musicRef.current;
       let index: number;
       let isLive = true;
-      if (song) {
+      if (song?.performance) {
+        // A whole signed performance: follow it, mapped onto the song's time.
+        stage.showPerformance(songToPerformance(song.performance, song.clock ? song.clock.time() : 0));
+        index = 0;
+        isLive = false;
+      } else if (song) {
         // The song is the clock. Before it starts she waits at rest.
         const time = song.clock ? song.clock.time() : -1;
         index = stage.showTimeline(time, song.cues);
@@ -195,9 +219,9 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
     stageRef.current?.setView(next, !still);
   };
 
-  const shown = ready && signs !== null;
+  const shown = ready && (signs !== null || !!whole);
   // How to make the sign she is on, in a few words. With a song, only while its word is sung.
-  const tip = controls && shown && live ? TIPS[signs[Math.max(0, on)]?.id ?? ""] : undefined;
+  const tip = controls && shown && live && signs ? TIPS[signs[Math.max(0, on)]?.id ?? ""] : undefined;
   return (
     <div className="player">
       <div className="stage" ref={frameRef}>

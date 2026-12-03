@@ -53,3 +53,23 @@ export interface SignData extends SignInfo {
   faceShapes: string[];
   frames: SignFrame[];
 }
+
+/** One frame of a whole signed performance: both hands at once. */
+export interface PerformanceFrame {
+  t: number;
+  left: TrackedHand | null;
+  right: TrackedHand | null;
+  pose: Record<PoseName, PosePoint> | null;
+  head: [Vec3, Vec3, Vec3] | null;
+  face: number[] | null;
+}
+
+/** A song signed start to finish by one person, tracked from their video. */
+export interface Performance {
+  fps: number;
+  seconds: number;
+  faceShapes: string[];
+  /** [performance seconds, song seconds] for each sung line, in order. */
+  anchors: [number, number][];
+  frames: PerformanceFrame[];
+}

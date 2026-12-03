@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { SignData, SignInfo } from "./player/types";
+import type { Performance, SignData, SignInfo } from "./player/types";
 import { Player } from "./Player";
 import { loadSign } from "./signs";
 import { ALSO_SIGNED, signedLink, songMusic, songOf, SONGS, type Song } from "./songList";
@@ -62,6 +62,18 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
   const [data, setData] = useState<SignData[] | null>(null);
   const [clock, setClock] = useState<SongClock | null>(null);
   const [failed, setFailed] = useState(false);
+  // A whole signed performance of this song, kept out of the published site
+  // until its performer agrees. Only a local test copy can have one.
+  const [performance, setPerformance] = useState<Performance | null>(null);
+  useEffect(() => {
+    let current = true;
+    setPerformance(null);
+    fetch(`private/performances/${song.id}.json`)
+      .then((r) => (r.ok && r.headers.get("content-type")?.includes("json") ? r.json() : null))
+      .then((p) => { if (current) setPerformance(p); })
+      .catch(() => undefined);
+    return () => { current = false; };
+  }, [song.id]);
   const playing = showing === "song" && !!music;
   const ids = useMemo(() => playing ? music!.cues.map(([id]) => id)
     : showing === "all" ? song.signs : [showing], [playing, music, showing, song]);
@@ -100,22 +112,22 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
           </button>
         ))}
       </div>
-      <Player signs={data} captions={playing || showing === "all" ? ids.map(label) : undefined}
-        music={playing ? { cues, clock } : undefined}
+      <Player signs={data} captions={playing && performance ? undefined : playing || showing === "all" ? ids.map(label) : undefined}
+        music={playing ? { cues, clock, performance } : undefined}
         label={`The signer is signing ${ids.map(label).join(" ")}`} />
       {playing && (failed
         ? <p className="stage-message" role="alert">The song couldn't load. Check your connection, or try again later.</p>
         : <YouTube videoId={music!.video} title={`${song.title} by ${song.artist}, from YouTube`}
           onClock={setClock} onError={() => setFailed(true)} />)}
-      {playing && <p className="quiet">She signs the words Kaff has signs for. The video shows every word in its captions. Tap a word at the top to
-        hear that part again. The song plays from its official YouTube video.</p>}
+      {playing && <p className="quiet">Tap any word to jump the song there. Pink words are ones Kaff teaches. The song plays from
+        its official YouTube video.</p>}
 
       <div className="song-actions">
         <a className="primary cta" href={`#/sing/${song.id}`}>{done ? "Practise these signs again" : "Learn these signs"}</a>
         <a href={signedLink(song)} target="_blank" rel="noreferrer">See it signed on TikTok</a>
       </div>
-      <p className="quiet">Kaff signs single words from the song, not its lyrics. Word timing is
-        worked out from published line timings, so a sign can land a moment early or late.</p>
+      <p className="quiet">Lyrics and their timing come from LRCLIB. Each word's moment is worked out
+        from its line, so a word can light a moment early or late.</p>
     </main>
   );
 }

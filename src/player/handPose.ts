@@ -145,13 +145,19 @@ export function poseSign(sign: SignData, frontSurface: BodySurface): PosedFrame[
     return z;
   });
   posed.forEach((p, i) => {
+    // Neighbours more than 0.2 s away weigh nothing, so only nearby frames are read.
     let sum = 0;
     let weight = 0;
-    posed.forEach((q, k) => {
-      const w = Math.exp(-(((q.t - p.t) / 0.05) ** 2));
+    for (let k = i; k >= 0 && p.t - posed[k].t < 0.2; k--) {
+      const w = Math.exp(-(((posed[k].t - p.t) / 0.05) ** 2));
       sum += w * needed[k];
       weight += w;
-    });
+    }
+    for (let k = i + 1; k < posed.length && posed[k].t - p.t < 0.2; k++) {
+      const w = Math.exp(-(((posed[k].t - p.t) / 0.05) ** 2));
+      sum += w * needed[k];
+      weight += w;
+    }
     p.position.z = Math.max(sum / weight, needed[i]);
   });
   for (const p of posed) for (const j of p.joints) j.add(p.position);

@@ -10,12 +10,27 @@ import type { Side } from "./types";
 const v = () => new THREE.Vector3();
 
 // The tracker reads expressions weaker than they look on video, and a 3D face
-// needs a little more to read at this size. Blinks stay as recorded.
+// needs a little more to read at this size. Lowered brows and squints are kept
+// mild: strengthened, they make a friendly signer look cross.
 const FACE_GAIN: Record<string, number> = {
-  browDownLeft: 1.8, browDownRight: 1.8, browInnerUp: 1.8, browOuterUpLeft: 1.8, browOuterUpRight: 1.8,
-  eyeSquintLeft: 1.3, eyeSquintRight: 1.3, jawOpen: 1.3, mouthFunnel: 1.4, mouthPucker: 1.4,
+  browDownLeft: 1.1, browDownRight: 1.1, browInnerUp: 1.8, browOuterUpLeft: 1.8, browOuterUpRight: 1.8,
+  eyeSquintLeft: 0.7, eyeSquintRight: 0.7, mouthFunnel: 1.4, mouthPucker: 1.4,
   mouthSmileLeft: 1.6, mouthSmileRight: 1.6, mouthFrownLeft: 1.6, mouthFrownRight: 1.6,
 };
+/**
+ * The most a shape may show. Some avatars' jawOpen is a full gape that bares
+ * the back teeth, so the jaw stops at an open, speaking mouth.
+ */
+const FACE_MAX: Record<string, number> = { jawOpen: 0.35, eyeSquintLeft: 0.4, eyeSquintRight: 0.4 };
+/**
+ * Left and right are read separately and often disagree, which on a 3D face
+ * looks like a wink or a smirk. Both sides get their average.
+ */
+const PAIRS = ["eyeBlink", "eyeSquint", "browDown", "browOuterUp", "mouthSmile", "mouthFrown"];
+/** Recorded eyelids droop whenever the signer looks down; only a real blink closes them. */
+const lid = (v: number) => (v < 0.55 ? v * 0.3 : 0.165 + ((v - 0.55) / 0.45) * 0.835);
+/** How far the eyes may turn in their sockets to meet the viewer, in radians. */
+const GAZE_LIMIT = 0.45;
 /**
  * A soft, friendly resting face: a slight smile and lifted brows, like a teacher
  * who is glad you are here. It fades out when the recording frowns or lowers
@@ -74,6 +89,7 @@ export class Signer {
   private arms: Record<Side, Arm>;
   private head: Joint;
   private neck: Joint;
+  private eyes: Joint[] = [];
   private chest: Joint | null;
   private morphs: { mesh: THREE.Mesh; index: Map<string, number> }[] = [];
 
@@ -146,6 +162,11 @@ export class Signer {
     this.arms = { right: arm("right"), left: arm("left") };
     this.head = joint("Bip01 Head");
     this.neck = joint("Bip01 Neck");
+    // Eyes, when the model has them: Rocketbox names, then Avaturn names.
+    for (const pair of [["Bip01 LEye", "Bip01 REye"], ["LeftEye", "RightEye"]]) {
+      if (this.eyes.length) break;
+      try { this.eyes = pair.map((n) => joint(n)); } catch { this.eyes = []; }
+    }
     this.chest = model.getObjectByName("Bip01_Spine2") ? joint("Bip01 Spine2") : null;
   }
 
@@ -278,8 +299,36 @@ export class Signer {
     this.setWorld(this.head, turn.clone().multiply(this.head.restWorld));
   }
 
+  /**
+   * Turn the eyes towards a point (the viewer), within what eyes can do, so the
+   * signer keeps eye contact even when the head turns.
+   */
+  lookAt(target: THREE.Vector3) {
+    if (!this.eyes.length) return;
+    const headNow = this.head.bone.getWorldQuaternion(q());
+    const headTurned = headNow.multiply(this.head.restWorld.clone().invert());
+    for (const eye of this.eyes) {
+      const resting = headTurned.clone().multiply(eye.restWorld);
+      // At rest every avatar faces the viewer along +z.
+      const ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(headTurned);
+      const wanted = target.clone().sub(eye.bone.getWorldPosition(v())).normalize();
+      let swing = q().setFromUnitVectors(ahead, wanted);
+      const angle = 2 * Math.acos(Math.min(1, Math.abs(swing.w)));
+      if (angle > GAZE_LIMIT) swing = q().slerp(swing, GAZE_LIMIT / angle);
+      this.setWorld(eye, swing.multiply(resting));
+    }
+  }
+
   /** Set the recorded expressions, plus a blink (0 to 1). Missing names are left at zero. */
-  setFace(names: string[], values: number[], blink = 0) {
+  setFace(names: string[], recorded: number[], blink = 0) {
+    const values = recorded.slice();
+    const at = new Map(names.map((name, i) => [name, i]));
+    for (const pair of PAIRS) {
+      const l = at.get(`${pair}Left`), r = at.get(`${pair}Right`);
+      if (l === undefined || r === undefined) continue;
+      const mean = ((values[l] ?? 0) + (values[r] ?? 0)) / 2;
+      values[l] = values[r] = pair === "eyeBlink" ? lid(mean) : mean;
+    }
     for (const { mesh, index } of this.morphs) {
       const influences = mesh.morphTargetInfluences!;
       influences.fill(0);
@@ -288,7 +337,7 @@ export class Signer {
       names.forEach((name, i) => {
         const at = index.get(name);
         const value = (values[i] ?? 0) * (FACE_GAIN[name] ?? 1) + (FACE_BASE[name] ?? 0) * (1 - against);
-        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(value, 0, 1);
+        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(value, 0, FACE_MAX[name] ?? 1);
       });
       for (const name of ["eyeBlinkLeft", "eyeBlinkRight"]) {
         const at = index.get(name);

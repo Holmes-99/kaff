@@ -9,7 +9,7 @@ import type { Performance, Side, SignData, SignFrame } from "./types";
 
 export type ViewName = "front" | "side" | "mine" | "hand";
 
-const TARGET = new THREE.Vector3(0, -0.36, 0.15);
+const TARGET = new THREE.Vector3(0, -0.5, 0.15);
 
 // One loop: the hand rises from rest, signs, holds the last shape, lowers and
 // pauses. Only the signing part changes with the speed.
@@ -675,7 +675,9 @@ export class SignStage {
     const focus = view === "hand" ? this.handFocus() : TARGET.clone();
     const d = this.distance() * { front: 1, side: 1, mine: 0.85, hand: 0.36 }[view];
     const angle = { front: 0, side: left ? 0.95 : -0.95, mine: Math.PI, hand: left ? 0.3 : -0.3 }[view];
-    const lift = { front: 0.12, side: 0.12, mine: 1.1, hand: 0.15 }[view];
+    // Front and side sit level with the eyes, a touch above, the way a person
+    // across a table sees you; from lower down she seemed to tower over the learner.
+    const lift = { front: 0.42, side: 0.42, mine: 1.1, hand: 0.15 }[view];
     const to = new THREE.Vector3(
       focus.x + Math.sin(angle) * d, focus.y + lift, focus.z + Math.cos(angle) * d);
     // "My view" looks over the signer's shoulder, as if the arm were the
@@ -733,7 +735,7 @@ export class SignStage {
     // head, and a hand held out past either shoulder, which on a narrow phone
     // screen is the edge that matters.
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    return Math.max(1.55 / half, 1.6 / (half * this.camera.aspect));
+    return Math.max(1.7 / half, 1.75 / (half * this.camera.aspect));
   }
 
   private fly(now: number) {

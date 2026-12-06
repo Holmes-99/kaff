@@ -1,10 +1,11 @@
 import * as THREE from "three";
-import { FINGERS, FINGER_NAMES, palmTurn, restJoints } from "./handPose";
+import { FINGERS, FINGER_NAMES, palmTurn, restJoints, useRestHand } from "./handPose";
 import rest from "./hand-rest.json";
 import type { Side } from "./types";
 
-// The signer is a Microsoft Rocketbox avatar (MIT licence), prepared by
-// tools/build_signer.py. Its skeleton uses 3ds Max Biped names.
+// The signer is a Microsoft Rocketbox avatar (MIT licence) prepared by
+// tools/build_signer.py, or an Avaturn avatar prepared by
+// tools/build_avaturn_signer.py. Both skeletons use 3ds Max Biped names.
 
 const v = () => new THREE.Vector3();
 
@@ -84,6 +85,7 @@ export class Signer {
       if (!own && typeof node.userData.kaff === "string") own = JSON.parse(node.userData.kaff);
     });
     const measured: typeof rest = own ?? rest;
+    useRestHand(measured.joints);
     const s = 1 / measured.faceHeight;
     const [cx, cy, cz] = measured.faceCentre;
     this.root.add(model);

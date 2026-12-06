@@ -39,6 +39,55 @@ const PART_GAP = 0.25;
 const PART_MIN = 0.4;
 /** How long an arm takes to rise from rest at the start of a stretch, and to settle at its end. */
 const PART_FADE = 0.3;
+/**
+ * A wrist further than this from where its neighbouring frames put it is a
+ * tracker mistake, not a movement (in the tracker's units the shoulders are
+ * about 1.75 apart, so this is half a shoulder width within a tenth of a second).
+ */
+const GLITCH = 0.8;
+/** Two hands closer than this are one hand found twice. */
+const TWIN = 0.2;
+
+type Frames = Performance["frames"];
+const wristOf = (f: Frames[number], side: Side) => f[side]?.at?.[0];
+
+/**
+ * Drop the hand frames a video tracker gets wrong, which the avatar would
+ * otherwise copy as a flick of the arm: a wrist that jumps away for a moment
+ * and comes back, and one hand reported as both. A dropped frame is filled in
+ * from its neighbours.
+ */
+function withoutGlitches(frames: Frames): Frames {
+  const bad = { left: new Set<number>(), right: new Set<number>() };
+  for (const side of ["left", "right"] as Side[]) {
+    frames.forEach((f, i) => {
+      const w = wristOf(f, side);
+      if (!w) return;
+      const near: number[][] = [];
+      for (let d = -3; d <= 3; d++) {
+        const n = d === 0 ? undefined : frames[i + d] && wristOf(frames[i + d], side);
+        if (n) near.push(n);
+      }
+      if (near.length < 2) return;
+      const mid = (k: number) => near.map((v) => v[k]).sort((a, b) => a - b)[near.length >> 1];
+      if (Math.hypot(w[0] - mid(0), w[1] - mid(1)) > GLITCH) bad[side].add(i);
+    });
+  }
+  frames.forEach((f, i) => {
+    const r = wristOf(f, "right");
+    const l = wristOf(f, "left");
+    if (!r || !l || Math.hypot(r[0] - l[0], r[1] - l[1]) > TWIN) return;
+    // Keep the hand that stayed nearer to where it was a frame ago.
+    const moved = (side: Side, w: number[]) => {
+      const before = i > 0 ? wristOf(frames[i - 1], side) : undefined;
+      return before ? Math.hypot(w[0] - before[0], w[1] - before[1]) : Infinity;
+    };
+    bad[moved("right", r) > moved("left", l) ? "right" : "left"].add(i);
+  });
+  return frames.map((f, i) => (bad.left.has(i) || bad.right.has(i)
+    ? { ...f, left: bad.left.has(i) ? null : f.left, right: bad.right.has(i) ? null : f.right }
+    : f));
+}
 
 const PATH_COLOUR = "#1b2257"; // indigo: stands out on the pink shirt and the turquoise stage
 const PATH_SEGMENTS = 120;
@@ -358,9 +407,10 @@ export class SignStage {
     this.rest = { right: this.signer.armPose("right"), left: this.signer.armPose("left") };
     // Any signs already set stay, for the part of the song the performance doesn't cover.
     const parts: Record<Side, { t0: number; t1: number; hand: Track }[]> = { left: [], right: [] };
+    const frames = withoutGlitches(p.frames);
     for (const side of ["left", "right"] as Side[]) {
       // Short losses (under a quarter of a second) stay inside one stretch.
-      let run: typeof p.frames = [];
+      let run: Frames = [];
       let lastSeen = -Infinity;
       const close = () => {
         const seen = run.filter((f) => f[side]);
@@ -378,13 +428,13 @@ export class SignStage {
                 ...x.joints.flatMap((v) => v.toArray()),
                 ...(x.elbow ? x.elbow.toArray() : [NaN, NaN, NaN]),
               ]),
-            }, 1.2);
+            }, 1.6);
             parts[side].push({ t0: posed[0].t, t1: posed[posed.length - 1].t, hand });
           }
         }
         run = [];
       };
-      for (const f of p.frames) {
+      for (const f of frames) {
         if (f[side]) {
           if (f.t - lastSeen > PART_GAP) close();
           lastSeen = f.t;

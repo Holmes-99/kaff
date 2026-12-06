@@ -773,6 +773,10 @@ export class SignStage {
 
   render() {
     // Eye contact: the eyes find the camera after every pose change.
+    if (this.signer && this.surface) {
+      this.signer.keepOut("right", this.surface);
+      this.signer.keepOut("left", this.surface);
+    }
     this.signer?.lookAt(this.camera.position);
     this.renderer.render(this.scene, this.camera);
     this.dirty = false;

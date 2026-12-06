@@ -106,7 +106,9 @@ by Georgia Tech, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 plays. **Music:** each song's official YouTube video.
 
 **Characters:** [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)
-(MIT). **Fonts:** Lemonada and Readex Pro (SIL Open Font License).
+(MIT), and Yuping, an [Avaturn](https://avaturn.me) avatar of
+[yuping](https://www.tiktok.com/@by.yuping) made from her own videos with her
+permission. **Fonts:** Lemonada and Readex Pro (SIL Open Font License).
 
 ---
 

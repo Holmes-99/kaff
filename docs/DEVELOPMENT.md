@@ -24,8 +24,8 @@ The dev server runs on port 5180. `npm run build` writes the site to `dist/`.
    `?view=mine` for other views. Compare each sign with the same moments in its
    video, and **zoom in on any contact points**.
 
-Learners choose who signs: Hana, Lina or Maya, Microsoft Rocketbox's
-Female_Adult_03, Female_Adult_01 and Female_Adult_02. Hana is restyled by
+Learners choose who signs: Yuping (an Avaturn avatar), or Hana and Lina, Microsoft Rocketbox's
+Female_Adult_03 and Female_Adult_01. Hana is restyled by
 `tools/restyle_signer.py` (white top, brown hair, blush) between the two steps
 below.
 `tools/shrink_textures.py` (Pillow) turns each one's textures into small web

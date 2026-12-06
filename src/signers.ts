@@ -22,7 +22,6 @@ export const SIGNERS: SignerChoice[] = [
   signer("y", "Yuping"),
   signer("e", "Hana"),
   signer("a", "Lina"),
-  signer("b", "Maya"),
 ];
 
 const KEY = "kaff.signer";

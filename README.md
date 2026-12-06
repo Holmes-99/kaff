@@ -39,7 +39,7 @@ to Runaway. The official video plays while the signer signs, and the lyrics run
 underneath. Tap any word to jump there. Where yuping signed only part of a song,
 only that part plays, so every word you hear is signed.
 
-**Choose who signs.** Hana, Lina or Maya.
+**Choose who signs.** Yuping, Hana or Lina.
 
 **Practise anything you've unlocked.** Your progress stays in your browser.
 

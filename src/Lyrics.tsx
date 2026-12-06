@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SongClock } from "./YouTube";
 import lyricTimes from "./lyricTimes.json";
+import signedWords from "./signedWords.json";
 
 /** Where a song's timed lyrics live on LRCLIB, and how far its video runs ahead of them. */
 export interface LyricsSource {
@@ -26,6 +27,14 @@ function offsetAt(offset: LyricsSource["offset"], t: number) {
  */
 const MEASURED = lyricTimes as Record<string, (number[] | null)[]>;
 
+/**
+ * Where a song has a signed performance, the words the performer was seen to
+ * sign, as [line, word] (counting from 0). A word is listed only when her hand
+ * is at the sign's place and moving as it is sung; the same word sung while
+ * she does something else is not lit.
+ */
+const SEEN = signedWords as Record<string, number[][]>;
+
 interface Word { text: string; t: number; signed: boolean }
 interface Line { t: number; words: Word[] }
 
@@ -47,7 +56,9 @@ async function loadLyrics(song: string, source: LyricsSource, signs: string[]): 
     const t = +m[1] * 60 + +m[2];
     return [{ t: t + offsetAt(source.offset, t), text: m[3].trim() }];
   });
-  const isSigned = (word: string) => {
+  const seen = SEEN[song];
+  const isSigned = (word: string, line: number, index: number) => {
+    if (seen) return seen.some(([l, w]) => l === line && w === index);
     const w = word.toLowerCase().replace(/[^a-z']/g, "");
     return signs.some((s) => w === s || w === `${s}s`);
   };
@@ -58,14 +69,14 @@ async function loadLyrics(song: string, source: LyricsSource, signs: string[]): 
     const heard = MEASURED[song]?.[i];
     if (heard && heard.length === parts.length) {
       // A line sung early comes up as its first word starts.
-      return { t: line.t + Math.min(0, heard[0]), words: parts.map((text, j) => ({ text, t: line.t + heard[j], signed: isSigned(text) })) };
+      return { t: line.t + Math.min(0, heard[0]), words: parts.map((text, j) => ({ text, t: line.t + heard[j], signed: isSigned(text, i, j) })) };
     }
     const letters = parts.reduce((n, p) => n + p.length, 0) || 1;
     let before = 0;
-    const words = parts.map((text) => {
+    const words = parts.map((text, j) => {
       const t = line.t + (before / letters) * (end - line.t) * 0.9;
       before += text.length;
-      return { text, t, signed: isSigned(text) };
+      return { text, t, signed: isSigned(text, i, j) };
     });
     return { t: line.t, words };
   });

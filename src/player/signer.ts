@@ -23,6 +23,13 @@ const FACE_GAIN: Record<string, number> = {
  */
 const FACE_MAX: Record<string, number> = { jawOpen: 0.35, eyeSquintLeft: 0.4, eyeSquintRight: 0.4 };
 /**
+ * Avaturn faces (Sage) open much further for the same value: past these the
+ * lips spread and bare the teeth back to the molars.
+ */
+const AVATURN_MAX: Record<string, number> = {
+  ...FACE_MAX, jawOpen: 0.15, mouthFunnel: 0.25, mouthPucker: 0.4, mouthSmileLeft: 0.4, mouthSmileRight: 0.4,
+};
+/**
  * Left and right are read separately and often disagree, which on a 3D face
  * looks like a wink or a smirk. Both sides get their average.
  */
@@ -90,6 +97,7 @@ export class Signer {
   private head: Joint;
   private neck: Joint;
   private eyes: Joint[] = [];
+  private faceMax = FACE_MAX;
   private chest: Joint | null;
   private morphs: { mesh: THREE.Mesh; index: Map<string, number> }[] = [];
 
@@ -167,6 +175,7 @@ export class Signer {
       if (this.eyes.length) break;
       try { this.eyes = pair.map((n) => joint(n)); } catch { this.eyes = []; }
     }
+    if (model.getObjectByName("LeftEye")) this.faceMax = AVATURN_MAX;
     this.chest = model.getObjectByName("Bip01_Spine2") ? joint("Bip01 Spine2") : null;
   }
 
@@ -337,7 +346,7 @@ export class Signer {
       names.forEach((name, i) => {
         const at = index.get(name);
         const value = (values[i] ?? 0) * (FACE_GAIN[name] ?? 1) + (FACE_BASE[name] ?? 0) * (1 - against);
-        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(value, 0, FACE_MAX[name] ?? 1);
+        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(value, 0, this.faceMax[name] ?? 1);
       });
       for (const name of ["eyeBlinkLeft", "eyeBlinkRight"]) {
         const at = index.get(name);

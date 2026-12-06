@@ -241,7 +241,9 @@ const FACE_VIEWER = [[UP, -12]]; // a little towards the middle, as people hold 
 const FACE_SIGNER = [[UP, 180 - 12]];
 const SIDEWAYS = [[N, -90], [A, 180]]; // fingers point across to the middle, thumb on top, palm to the signer
 const DOWN = [[A, 115], [UP, 60]]; // fingers down and forward, seen from the side
-const HALF_SIDE = [[UP, -55]]; // turned part way, so a circle of fingers shows (D)
+// Palm forward and a little towards the middle, the way the wrist sits naturally.
+// The circle of fingers then faces the viewer and the middle, as in a printed "d".
+const HALF_SIDE = [[UP, 25]];
 const OPEN_SIDE = [[UP, 70]]; // palm to the middle, so the shape shows
 
 function orient(joints, turns) {
@@ -254,7 +256,7 @@ const NOTES = {
   a: "A fist with the thumb straight up its side.",
   b: "Fingers straight up and together, thumb folded across the palm.",
   c: "Curve the hand into a C, as if holding a cup.",
-  d: "Index up; the other fingertips curve down to touch the thumb tip, making a circle. Unlike 1, the circle shows.",
+  d: "Index up, palm facing out; the other fingertips curve down to touch the thumb tip, making a circle. For 1 the palm faces you.",
   e: "Curl the fingers tight so their tips rest on the thumb, folded low across the palm.",
   f: "Index and thumb tips touch in a circle; the other three fingers stand up.",
   g: "Index and thumb point sideways, parallel, the rest of the hand closed.",

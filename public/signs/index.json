@@ -2005,7 +2005,7 @@
   "label": "ROOM",
   "group": "Songs",
   "hand": "left",
-  "note": "This signer uses their left hand. Usually signed with both hands. This recording shows one.",
+  "note": "Both flat hands show the walls of the room.",
   "seconds": 0.8667,
   "fps": 30,
   "tracked": [
@@ -2020,7 +2020,7 @@
    "licence": "CC BY 4.0",
    "file": "room/gtsignstudy4a.8036-room-2023_01_25_15_49_04.301-0.mp4",
    "clipStart": 0.7333,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {
@@ -2051,7 +2051,7 @@
   "label": "TIME",
   "group": "Songs",
   "hand": "right",
-  "note": "Usually tapped on the back of the other wrist. This recording shows one hand.",
+  "note": "Tap the back of your other wrist with a bent index finger.",
   "seconds": 1.0726,
   "fps": 29.834,
   "tracked": [
@@ -2066,7 +2066,7 @@
    "licence": "CC BY 4.0",
    "file": "time/gtsignstudy4a.8033-time-2023_01_30_01_06_49.311-0.mp4",
    "clipStart": 0.3017,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {
@@ -2074,7 +2074,7 @@
   "label": "EVERY",
   "group": "Songs",
   "hand": "left",
-  "note": "This signer uses their left hand. Usually signed with both hands. This recording shows one.",
+  "note": "Brush the knuckles of one thumbs-up hand down the thumb of the other.",
   "seconds": 1.0113,
   "fps": 29.666,
   "tracked": [
@@ -2089,7 +2089,7 @@
    "licence": "CC BY 4.0",
    "file": "every/gtsignstudy4a.8035-every-2023_01_29_11_42_32.901-0.mp4",
    "clipStart": 0.5056,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {
@@ -2120,22 +2120,22 @@
   "label": "GO",
   "group": "Songs",
   "hand": "right",
-  "note": "Usually signed with both hands. This recording shows one.",
-  "seconds": 0.9721,
-  "fps": 29.829,
+  "note": "Both index fingers point up, then arc forward to point the way you go. One hand is common in quick signing.",
+  "seconds": 1,
+  "fps": 30,
   "tracked": [
-   0.134,
-   0.838
+   0,
+   1
   ],
-  "foundPct": 95,
+  "foundPct": 100,
   "reviewed": false,
   "source": {
-   "dataset": "PopSign v1.0",
-   "by": "Georgia Tech",
-   "licence": "CC BY 4.0",
-   "file": "go/gtsignstudy4a.8032-go-2023_01_28_23_22_44.605-0.mp4",
+   "dataset": "Kaff",
+   "by": "Built by hand, following Lifeprint and Handspeak",
+   "licence": "MIT",
+   "file": "tools/two_hands.mjs",
    "clipStart": 0.3688,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "The PopSign recording showed a different form, so both hands are set joint by joint; arm and face from one moment of it (PopSign v1.0, CC BY 4.0)."
   }
  },
  {
@@ -2166,7 +2166,7 @@
   "label": "FALL",
   "group": "Songs",
   "hand": "right",
-  "note": "Usually two fingers fall from the other hand's palm. This recording shows one hand.",
+  "note": "Two fingers stand on your other palm, then fall off it.",
   "seconds": 1.3666,
   "fps": 30,
   "tracked": [
@@ -2181,7 +2181,7 @@
    "licence": "CC BY 4.0",
    "file": "fall/gtsignstudy4a.8039-fall-2023_01_24_14_05_35.336-0.mp4",
    "clipStart": 0.6667,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {
@@ -2189,7 +2189,7 @@
   "label": "SAD",
   "group": "Songs",
   "hand": "right",
-  "note": "Usually signed with both hands. This recording shows one.",
+  "note": "Both open hands, palms facing you, slide down in front of your face.",
   "seconds": 1.0393,
   "fps": 29.83,
   "tracked": [
@@ -2204,7 +2204,7 @@
    "licence": "CC BY 4.0",
    "file": "sad/gtsignstudy4a.8038-sad-2023_01_25_19_48_05.227-0.mp4",
    "clipStart": 0.5028,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {
@@ -2212,7 +2212,7 @@
   "label": "CRY",
   "group": "Songs",
   "hand": "right",
-  "note": null,
+  "note": "Both index fingers trace tears down your cheeks. One hand is also used.",
   "seconds": 1.3666,
   "fps": 30,
   "tracked": [
@@ -2227,7 +2227,7 @@
    "licence": "CC BY 4.0",
    "file": "cry/gtsignstudy4a.8039-cry-2023_01_25_22_20_18.770-0.mp4",
    "clipStart": 0.4667,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {
@@ -2304,7 +2304,7 @@
   "label": "FIRST",
   "group": "Songs",
   "hand": "right",
-  "note": "Usually the other hand's thumb is tapped. This recording shows one hand.",
+  "note": "Your index finger strikes the thumb of your other hand.",
   "seconds": 0.7711,
   "fps": 29.831,
   "tracked": [
@@ -2319,7 +2319,7 @@
    "licence": "CC BY 4.0",
    "file": "first/gtsignstudy4a.8031-first-2023_01_25_13_44_07.609-0.mp4",
    "clipStart": 0.3352,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {
@@ -2327,22 +2327,22 @@
   "label": "KISS",
   "group": "Songs",
   "hand": "right",
-  "note": null,
-  "seconds": 1.6667,
-  "fps": 29.999,
+  "note": "Both hands in a flat O, fingertips meeting in front of you, lips puckered. Some signers touch the lips and then the cheek with one hand.",
+  "seconds": 1.6,
+  "fps": 30,
   "tracked": [
    0,
-   1.6667
+   1.6
   ],
   "foundPct": 100,
   "reviewed": false,
   "source": {
-   "dataset": "PopSign v1.0",
-   "by": "Georgia Tech",
-   "licence": "CC BY 4.0",
-   "file": "kiss/gtsignstudy4a.8038-kiss-2023_01_27_13_47_53.376-0.mp4",
+   "dataset": "Kaff",
+   "by": "Built by hand, following Lifeprint and Handspeak",
+   "licence": "MIT",
+   "file": "tools/two_hands.mjs",
    "clipStart": 0,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "The PopSign recording showed a different form, so both hands are set joint by joint; arm and face from one moment of it (PopSign v1.0, CC BY 4.0)."
   }
  },
  {
@@ -2350,7 +2350,7 @@
   "label": "TOUCH",
   "group": "Songs",
   "hand": "right",
-  "note": "Usually the middle finger touches the back of the other hand. This recording shows one hand.",
+  "note": "The middle finger touches the back of your other hand.",
   "seconds": 1.5833,
   "fps": 30,
   "tracked": [
@@ -2365,7 +2365,7 @@
    "licence": "CC BY 4.0",
    "file": "touch/gtsignstudy4a.8039-touch-2023_01_25_22_09_47.142-0.mp4",
    "clipStart": 0,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {
@@ -2373,7 +2373,7 @@
   "label": "BROTHER",
   "group": "Songs",
   "hand": "right",
-  "note": "Usually ends on the other hand. This recording shows one hand.",
+  "note": "From your forehead, bring your hand down beside your other index finger.",
   "seconds": 0.7687,
   "fps": 29.921,
   "tracked": [
@@ -2388,7 +2388,7 @@
    "licence": "CC BY 4.0",
    "file": "brother/gtsignstudy4a.8031-brother-2023_01_25_18_24_28.579-0.mp4",
    "clipStart": 0.4679,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {
@@ -2396,7 +2396,7 @@
   "label": "NOW",
   "group": "Songs",
   "hand": "right",
-  "note": "Usually signed with both hands. This recording shows one.",
+  "note": "Both Y hands, palms up, drop a little in front of you.",
   "seconds": 0.8667,
   "fps": 30,
   "tracked": [
@@ -2411,7 +2411,7 @@
    "licence": "CC BY 4.0",
    "file": "now/gtsignstudy4a.8032-now-2023_01_28_16_37_10.501-0.mp4",
    "clipStart": 0.4,
-   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character."
+   "changes": "Motion was tracked from the video, trimmed and applied to a 3D character. The other hand was added by tools/two_hands.mjs."
   }
  },
  {

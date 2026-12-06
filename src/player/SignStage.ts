@@ -679,9 +679,11 @@ export class SignStage {
   }
 
   private distance() {
-    // Fit the signing space in both tall and wide screens.
+    // Fit the signing space in both tall and wide screens: up to the top of the
+    // head, and a hand held out past either shoulder, which on a narrow phone
+    // screen is the edge that matters.
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    return Math.max(1.5 / half, 1.2 / (half * this.camera.aspect));
+    return Math.max(1.55 / half, 1.6 / (half * this.camera.aspect));
   }
 
   private fly(now: number) {

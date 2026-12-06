@@ -24,9 +24,18 @@ export interface PosedFrame {
   elbow: Vector3 | null;
 }
 
+/**
+ * The right hand at rest, as the signer on screen holds it. Each signer model
+ * carries its own (see tools/build_signer.py); signs are posed against it.
+ */
+let restHand: number[][] = rest.joints;
+export function useRestHand(joints: number[][]) {
+  restHand = joints;
+}
+
 export function restJoints(side: Side): Vector3[] {
   const sx = side === "right" ? 1 : -1;
-  return rest.joints.map(([x, y, z]) => new Vector3(x * sx, y, z));
+  return restHand.map(([x, y, z]) => new Vector3(x * sx, y, z));
 }
 
 /** Orientation of the palm, worked out the same way for resting and tracked hands. */

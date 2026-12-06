@@ -32,6 +32,8 @@ export const SONGS: Song[] = [
     about: "A soft 2008 song that came back on TikTok in 2025 under slow, misty videos. It keeps coming back to faces, memories and falling in love.",
     signs: ["face", "see", "think", "head", "stay", "fall"],
     lyrics: { lrclib: 580834, offset: 0 },
+    // The signed covers stop after the first chorus.
+    part: [0, 59],
   },
   {
     id: "mystery-of-love",

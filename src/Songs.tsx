@@ -5,6 +5,7 @@ import { loadSign } from "./signs";
 import { ALSO_SIGNED, signedLink, songMusic, songOf, SONGS, type Song } from "./songList";
 import { Lyrics } from "./Lyrics";
 import { YouTube, type SongClock } from "./YouTube";
+import { spoken } from "./course";
 
 /** Learn with songs: the list, or one song's page. */
 export function Songs({ openId, done, index }: { openId: string | null; done: string[]; index: SignInfo[] }) {
@@ -113,6 +114,7 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
         ))}
       </div>
       <Player signs={data} captions={!playing && showing === "all" ? ids.map(label) : undefined}
+        voice={playing ? undefined : ids.map((id) => spoken(label(id)))}
         music={playing ? { cues, clock, performance } : undefined}
         label={`The signer is signing ${ids.map(label).join(" ")}`} />
       {playing && <Lyrics song={song.id} source={song.lyrics} clock={clock} signs={song.signs} />}

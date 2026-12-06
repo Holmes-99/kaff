@@ -230,7 +230,10 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
       {failed
         ? <p className="stage-message" role="alert">This couldn't load. Check your connection.</p>
         : <Player signs={signs} label={playerLabel}
-          captions={step.kind === "phrase" ? phrase?.signs.map(signLabel) : undefined} />}
+          captions={step.kind === "phrase" ? phrase?.signs.map(signLabel) : undefined}
+          // Heard while learning a sign or phrase, never while it is being tested.
+          voice={step.kind === "phrase" ? phrase?.signs.map((id) => spoken(signLabel(id)))
+            : step.kind === "meet" ? [english(step.item)] : undefined} />}
 
       {step.kind === "quiz" && (
         <div className="choices" role="group" aria-label="Choose an answer">

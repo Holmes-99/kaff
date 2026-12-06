@@ -21,6 +21,26 @@ const VIEWS: { id: ViewName; label: string }[] = [
   { id: "hand", label: "Hand" },
 ];
 const PATH_KEY = "kaff.path.v1";
+const VOICE_KEY = "kaff.voice.v1";
+const CAN_SPEAK = typeof window !== "undefined" && "speechSynthesis" in window;
+
+/** Whether words are said aloud as she signs them: on unless the learner turned it off. */
+function readVoice() {
+  try {
+    return localStorage.getItem(VOICE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+/** Say a word in English with the browser's voice, slower when she signs slowly. */
+function say(word: string, rate: number) {
+  window.speechSynthesis.cancel();
+  const words = new SpeechSynthesisUtterance(word);
+  words.lang = "en-US";
+  words.rate = rate < 0.5 ? 0.8 : 1;
+  window.speechSynthesis.speak(words);
+}
 /** Where a performance is when the song is `time` seconds in, from its line anchors. */
 function songToPerformance(p: Performance, time: number) {
   const a = p.anchors;
@@ -53,7 +73,7 @@ function readPath() {
  * The movement always comes from the clock, so a slow device drops frames
  * instead of stretching the sign.
  */
-export function Player({ signs, speed: startSpeed = "medium", controls = true, captions, music, label }: {
+export function Player({ signs, speed: startSpeed = "medium", controls = true, captions, voice, music, label }: {
   /** One sign, or the signs of a phrase in order. */
   signs: SignData[] | null;
   /** The speed each new step starts at. The learner can change it. */
@@ -64,6 +84,12 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   label: string;
   /** One word per sign. Shown over the stage as she signs; tap one to go back to it. */
   captions?: string[];
+  /**
+   * One English word per sign, said aloud as she starts signing it, so hearing
+   * learners hear the word while they see the sign. Left out where hearing it
+   * would give an answer away. The learner can turn it off.
+   */
+  voice?: string[];
   /** Follow a song instead of looping: when each sign's word is sung, and the song's clock. */
   music?: { cues: number[]; clock: SongClock | null; performance?: Performance | null };
 }) {
@@ -75,6 +101,10 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
   const [error, setError] = useState<string | null>(null);
   const [speed, setSpeed] = useState<Speed>(startSpeed);
   const [path, setPath] = useState(readPath);
+  const [speaking, setSpeaking] = useState(readVoice);
+  const voiceRef = useRef<string[] | undefined>(undefined);
+  // Only with the controls, where the Voice button can turn it off.
+  voiceRef.current = CAN_SPEAK && controls && speaking && !music ? voice : undefined;
   const [view, setView] = useState<ViewName | null>("front");
   /** The sign she is on, for the captions. */
   const [on, setOn] = useState(0);
@@ -148,6 +178,15 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
     }
   }, [path, ready, controls]);
 
+  useEffect(() => {
+    if (CAN_SPEAK && !speaking) window.speechSynthesis.cancel();
+    try {
+      localStorage.setItem(VOICE_KEY, speaking ? "on" : "off");
+    } catch {
+      // Storage can be blocked. The choice still holds for this visit.
+    }
+  }, [speaking]);
+
   // Repeat the sign: rise from rest, sign, hold, lower, pause.
   useEffect(() => {
     const stage = stageRef.current;
@@ -159,6 +198,8 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
     let raf = 0;
     let last = -1;
     let wasLive = true;
+    /** The last word said: which time round the loop, and which sign. */
+    let said = "";
     setLive(true);
     const tick = (now: number) => {
       const song = musicRef.current;
@@ -183,16 +224,28 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
         // Before the first word no word has been sung yet.
         if (time < cue - LEAD_IN) index = -1;
       } else {
-        const at = (((now - beganRef.current) / 1000) % loop + loop) % loop;
+        const elapsed = (now - beganRef.current) / 1000;
+        const at = ((elapsed % loop) + loop) % loop;
         stage.showLoop(at, rate);
         index = stage.signAt(at, rate);
+        // Say each word as her hand sets off into its sign, every time round.
+        const words = voiceRef.current;
+        const round = `${Math.floor(elapsed / loop)}:${index}`;
+        if (words?.[index] && round !== said && at >= stage.signStart(index, rate)) {
+          said = round;
+          say(words[index], rate);
+        }
       }
       if (index !== last) setOn((last = index));
       if (isLive !== wasLive) setLive((wasLive = isLive));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      // A new step or speed starts quiet; the old word doesn't run on.
+      if (CAN_SPEAK) window.speechSynthesis.cancel();
+    };
   }, [key, ready, speed]);
 
 
@@ -260,6 +313,18 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
           </svg>
           Path
         </button>
+        {CAN_SPEAK && voice && !following && (
+          <button type="button" className="path-toggle" aria-pressed={speaking} disabled={!shown}
+            onClick={() => setSpeaking((s) => !s)}>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M3 8h3l4-3.5v11L6 12H3z" fill="currentColor" />
+              {speaking
+                ? <path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.2 5.3a6.6 6.6 0 0 1 0 9.4" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                : <path d="M13 7.5l5 5M18 7.5l-5 5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />}
+            </svg>
+            Voice
+          </button>
+        )}
         <div className="signer-pick" role="group" aria-label="Who signs">
           {SIGNERS.map((s) => (
             <button key={s.id} type="button" aria-pressed={signer.id === s.id} aria-label={s.name}

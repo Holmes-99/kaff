@@ -55,7 +55,7 @@ export function Practice({ unlocked, phrases, index, openId, onOpen }: {
           )}
           {openSign && data?.[0] && <p className="step-note">
             {openSign.group === "Letters" || openSign.group === "Numbers" ? openSign.note : startHint(data[0])}</p>}
-          <Player signs={data} captions={openPhrase?.signs.map(label)} label={`The signer is signing ${openPhrase
+          <Player signs={data} captions={openPhrase?.signs.map(label)} voice={ids.map((id) => spoken(label(id)))} label={`The signer is signing ${openPhrase
             ? openPhrase.signs.map(label).join(" ") : openSign?.label}`} />
           {openSign && (
             <CameraCoach key={openSign.id} target={openSign}

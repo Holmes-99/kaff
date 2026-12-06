@@ -116,6 +116,8 @@ function handPose(row: number[]) {
   };
 }
 
+type Ends = Record<"first" | "last" | "readyFirst" | "readyLast", THREE.Quaternion[]>;
+
 /** One sign, ready to play. */
 interface Clip {
   sign: SignData;
@@ -132,6 +134,8 @@ interface Clip {
   readyLast: THREE.Quaternion[];
   path: THREE.Group;
   drawn: THREE.Mesh | null;
+  /** In a two-handed sign, the other hand's track and its arm at the ends. */
+  other: (Ends & { side: Side; hand: Track }) | null;
 }
 
 interface Part {
@@ -247,12 +251,12 @@ export class SignStage {
     this.showLoop(0, 1);
   }
 
-  private prepare(sign: SignData): Clip | null {
-    const [start, end] = sign.tracked;
+  /** Pose a hand's recorded frames and smooth them into a track. */
+  private track(sign: SignData, start: number, end: number): Track | null {
     const posed = poseSign(sign, this.surface).filter((p) => p.t >= start && p.t <= end);
     if (posed.length === 0) return null;
     // Tracking jitters from frame to frame, so every track is smoothed first.
-    const hand = smooth({
+    return smooth({
       t: posed.map((p) => p.t),
       rows: posed.map((p) => [
         ...p.position.toArray(),
@@ -260,6 +264,26 @@ export class SignStage {
         ...(p.elbow ? p.elbow.toArray() : [NaN, NaN, NaN]),
       ]),
     }, 1.2);
+  }
+
+  /** The arm at the first and last moment of a track, and the same partly lowered. */
+  private ends(side: Side, hand: Track, start: number, end: number): Ends {
+    this.signer.reach(side, handPose(sample(hand, start)));
+    const first = this.signer.armPose(side);
+    this.signer.reach(side, handPose(sample(hand, end)));
+    const last = this.signer.armPose(side);
+    this.signer.blendArm(side, this.rest[side], first, READY);
+    const readyFirst = this.signer.armPose(side);
+    this.signer.blendArm(side, this.rest[side], last, READY);
+    const readyLast = this.signer.armPose(side);
+    this.signer.blendArm(side, this.rest[side], this.rest[side], 0);
+    return { first, last, readyFirst, readyLast };
+  }
+
+  private prepare(sign: SignData): Clip | null {
+    const [start, end] = sign.tracked;
+    const hand = this.track(sign, start, end);
+    if (!hand) return null;
 
     // Head turns are measured from the clip's middle pose, which removes the
     // tilt caused by holding a phone low.
@@ -278,23 +302,35 @@ export class SignStage {
     });
     const faces = sign.frames.filter((f) => f.face);
 
-    const clip: Clip = {
+    // A two-handed sign carries the other hand in each frame.
+    const otherSide: Side = sign.hand === "right" ? "left" : "right";
+    const otherHand = sign.frames.some((f) => f.other)
+      ? this.track({ ...sign, hand: otherSide, frames: sign.frames.map((f) => ({ ...f, hand: f.other ?? null })) }, start, end)
+      : null;
+
+    return {
       sign, start, end, hand,
       head: turns.length === 0 ? null : smooth({ t: turns.map((x) => x.t), rows: headRows }, 2),
       face: faces.length === 0 ? null
         : smooth({ t: faces.map((f) => f.t), rows: faces.map((f) => f.face!) }, 2),
-      first: [], last: [], readyFirst: [], readyLast: [], path: new THREE.Group(), drawn: null,
+      ...this.ends(sign.hand, hand, start, end),
+      path: new THREE.Group(), drawn: null,
+      other: otherHand ? { side: otherSide, hand: otherHand, ...this.ends(otherSide, otherHand, start, end) } : null,
     };
-    this.signer.reach(sign.hand, handPose(sample(hand, start)));
-    clip.first = this.signer.armPose(sign.hand);
-    this.signer.reach(sign.hand, handPose(sample(hand, end)));
-    clip.last = this.signer.armPose(sign.hand);
-    this.signer.blendArm(sign.hand, this.rest[sign.hand], clip.first, READY);
-    clip.readyFirst = this.signer.armPose(sign.hand);
-    this.signer.blendArm(sign.hand, this.rest[sign.hand], clip.last, READY);
-    clip.readyLast = this.signer.armPose(sign.hand);
-    this.signer.blendArm(sign.hand, this.rest[sign.hand], this.rest[sign.hand], 0);
-    return clip;
+  }
+
+  /** Where `side`'s arm is at one end of a clip: signing, or resting if the clip doesn't use it. */
+  private armAt(clip: Clip, side: Side, end: keyof Ends) {
+    if (clip.sign.hand === side) return clip[end];
+    if (clip.other?.side === side) return clip.other[end];
+    return this.rest[side];
+  }
+
+  /** Both arms part way from the end of one clip to the start of the next. */
+  private blendBoth(from: Clip, fromEnd: keyof Ends, to: Clip, toEnd: keyof Ends, k: number) {
+    for (const side of ["right", "left"] as Side[]) {
+      this.signer.blendArm(side, this.armAt(from, side, fromEnd), this.armAt(to, side, toEnd), k);
+    }
   }
 
   /** The parts of one loop, in order, with how long each lasts at this speed. */
@@ -375,17 +411,10 @@ export class SignStage {
   private drift(i: number, k: number) {
     const from = this.clips[i];
     const to = this.clips[i + 1];
-    const a = from.sign.hand;
-    const b = to.sign.hand;
     this.current = i;
     const life = this.life();
     this.signer.breathe(life.breath);
-    if (a === b) {
-      this.signer.blendArm(a, from.readyLast, to.readyFirst, k);
-    } else {
-      this.signer.blendArm(a, from.readyLast, this.rest[a], k);
-      this.signer.blendArm(b, this.rest[b], to.readyFirst, k);
-    }
+    this.blendBoth(from, "readyLast", to, "readyFirst", k);
     const rest = new THREE.Quaternion();
     const h0 = rest.clone().slerp(this.headAt(from, from.end), READY);
     const h1 = rest.clone().slerp(this.headAt(to, to.start), READY);
@@ -553,6 +582,11 @@ export class SignStage {
     this.restOther(side);
     this.signer.reach(side, handPose(sample(clip.hand, time)));
     if (weight < 1) this.signer.blendArm(side, this.rest[side], this.signer.armPose(side), weight);
+    if (clip.other) {
+      const o = clip.other.side;
+      this.signer.reach(o, handPose(sample(clip.other.hand, time)));
+      if (weight < 1) this.signer.blendArm(o, this.rest[o], this.signer.armPose(o), weight);
+    }
     this.signer.turnHead(new THREE.Quaternion().slerp(this.headAt(clip, time), weight).multiply(life.sway));
     this.signer.setFace(clip.sign.faceShapes, this.faceAt(clip, time).map((v) => v * weight), life.blink);
     this.drawPath(index, (time - clip.start) / Math.max(1e-6, clip.end - clip.start));
@@ -563,18 +597,11 @@ export class SignStage {
   private move(index: number, k: number) {
     const from = this.clips[index - 1];
     const to = this.clips[index];
-    const a = from.sign.hand;
-    const b = to.sign.hand;
     this.current = index;
     const life = this.life();
     this.signer.breathe(life.breath);
-    if (a === b) {
-      this.signer.blendArm(a, from.last, to.first, k);
-    } else {
-      // A different hand: one lowers while the other rises.
-      this.signer.blendArm(a, from.last, this.rest[a], k);
-      this.signer.blendArm(b, this.rest[b], to.first, k);
-    }
+    // A hand the next sign doesn't use lowers while the other rises.
+    this.blendBoth(from, "last", to, "first", k);
     this.signer.turnHead(this.headAt(from, from.end).slerp(this.headAt(to, to.start), k).multiply(life.sway));
     const f0 = this.faceAt(from, from.end);
     const f1 = this.faceAt(to, to.start);

@@ -36,13 +36,6 @@ function songToPerformance(p: Performance, time: number) {
   return time - (last[1] - last[0]);
 }
 
-/** The song second a performance ends at; after it the signer signs the song's words. */
-function performanceEnd(p: Performance) {
-  const last = p.anchors[p.anchors.length - 1];
-  const end = p.frames[p.frames.length - 1]?.t ?? 0;
-  return last ? end - (last[0] - last[1]) : end;
-}
-
 /** With a song, how long before and after its moment a word stays lit, in seconds. */
 const LEAD_IN = 0.45;
 const LIT_FOR = 2.2;
@@ -172,8 +165,10 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
       let index: number;
       let isLive = true;
       const songTime = song?.clock ? song.clock.time() : 0;
-      if (song?.performance && songTime < performanceEnd(song.performance)) {
-        // A signed performance: follow it, mapped onto the song's time.
+      if (song?.performance) {
+        // A signed performance: follow it, mapped onto the song's time. Past
+        // its end she rests; she never fills in with single words, which would
+        // leave her standing still between them.
         stage.showPerformance(songToPerformance(song.performance, songTime));
         index = 0;
         isLive = false;

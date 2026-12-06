@@ -73,7 +73,7 @@
   "label": "D",
   "group": "Letters",
   "hand": "right",
-  "note": "Index up; the other fingertips touch the thumb, making a circle.",
+  "note": "Index up; the other fingertips curve down to touch the thumb tip, making a circle. Unlike 1, the circle shows.",
   "seconds": 1.1,
   "fps": 30,
   "tracked": [
@@ -96,7 +96,7 @@
   "label": "E",
   "group": "Letters",
   "hand": "right",
-  "note": "Fingertips bent down to rest on the thumb, tucked across the palm.",
+  "note": "Curl the fingers tight so their tips rest on the thumb, folded low across the palm.",
   "seconds": 1.1,
   "fps": 30,
   "tracked": [
@@ -280,7 +280,7 @@
   "label": "M",
   "group": "Letters",
   "hand": "right",
-  "note": "Thumb tucked under the first three fingers.",
+  "note": "Three fingers folded over the thumb; its tip shows between the ring and little fingers.",
   "seconds": 1.1,
   "fps": 30,
   "tracked": [
@@ -303,7 +303,7 @@
   "label": "N",
   "group": "Letters",
   "hand": "right",
-  "note": "Thumb tucked under the first two fingers.",
+  "note": "Two fingers folded over the thumb; its tip shows between the middle and ring fingers.",
   "seconds": 1.1,
   "fps": 30,
   "tracked": [
@@ -418,7 +418,7 @@
   "label": "S",
   "group": "Letters",
   "hand": "right",
-  "note": "A fist with the thumb across the front of the fingers.",
+  "note": "A fist with the thumb flat across the front of the fingers. (In A it is up the side.)",
   "seconds": 1.1,
   "fps": 30,
   "tracked": [
@@ -441,7 +441,7 @@
   "label": "T",
   "group": "Letters",
   "hand": "right",
-  "note": "Thumb tucked between the index and middle fingers.",
+  "note": "Index curled over the thumb, whose tip pokes up between the index and middle fingers.",
   "seconds": 1.1,
   "fps": 30,
   "tracked": [

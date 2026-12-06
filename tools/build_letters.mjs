@@ -55,10 +55,10 @@ const F = {
   flat: [88, 0, 0], // bent only at the knuckle
   curve: [35, 45, 30], // C
   round: [45, 70, 45], // O
-  claw: [10, 95, 70], // E
+  claw: [40, 122, 82], // E: tips curled tight, down onto the thumb
   hook: [15, 95, 55], // X
-  drape: [70, 85, 40], // M and N, over the thumb
-  bend: [0, 85, 30], // the folded fingers of 6 to 9
+  drape: [80, 95, 40], // M and N, over the thumb
+  bend: [55, 70, 35], // the folded finger of 6 to 9, down to meet the thumb
 };
 
 /**
@@ -71,7 +71,7 @@ function finger(name, [k, m, e], spread = 4, crossOver = 0) {
   if (crossOver) dir = turn(dir, N, rad(-crossOver));
   const side = unit(cross(N, dir)); // the hinge axis
   const pts = [local[ids[0]]];
-  if (crossOver) pts[0] = add(pts[0], [0, 0, 0.03]);
+  if (crossOver > 0) pts[0] = add(pts[0], [0, 0, 0.07]); // R: the middle finger crosses in front
   let angle = 0;
   [k, m, e].forEach((b, s) => {
     angle += rad(b);
@@ -81,73 +81,119 @@ function finger(name, [k, m, e], spread = 4, crossOver = 0) {
   return pts;
 }
 
-/** Thumb joints reaching for a tip target, starting out along a hint direction. */
-function thumb(target, hint) {
-  const ids = [1, 2, 3, 4];
-  const lens = [bone(1, 2), bone(2, 3), bone(3, 4)];
-  const pts = [local[1]];
-  const h = unit(hint);
-  for (let s = 0; s < 3; s++) pts.push(add(pts[s], mul(h, lens[s])));
-  // Cyclic coordinate descent, the base joint fixed.
-  for (let it = 0; it < 30; it++) {
-    for (let j = 2; j >= 0; j--) {
-      const toTip = unit(sub(pts[3], pts[j]));
-      const toGoal = unit(sub(target, pts[j]));
-      const axis = cross(toTip, toGoal);
-      const s = len(axis);
-      if (s < 1e-6) continue;
-      const ang = Math.atan2(s, dot(toTip, toGoal)) * 0.6;
-      for (let q = j + 1; q < 4; q++) pts[q] = add(pts[j], turn(sub(pts[q], pts[j]), mul(axis, 1 / s), ang));
-    }
-  }
-  return ids.map((_, i) => pts[i]);
+// ---------- the thumb ----------
+// The thumb is set by angles, like a real one, rather than pulled to a point:
+// yaw swings it across the palm (0 is straight up the hand, 90 out to the
+// side, below 0 across the palm), lift brings it forward out of the palm, and
+// mcp and ip bend its two outer joints. It curls towards the point `curl`.
+const TL = [bone(1, 2), bone(2, 3), bone(3, 4)];
+const CURL = [0.02, 0.3, 0.32]; // in front of the palm
+const LIMITS = [[-50, 95], [-10, 95], [-10, 75], [-15, 90]];
+const clamp = (x, [lo, hi]) => Math.min(hi, Math.max(lo, x));
+
+function thumbJoints([yaw, lift, mcp, ip], curl = CURL) {
+  const plane = add(mul(UP, Math.cos(rad(yaw))), mul(A, Math.sin(rad(yaw))));
+  const d1 = unit(add(mul(plane, Math.cos(rad(lift))), mul(N, Math.sin(rad(lift)))));
+  const p1 = local[1];
+  const p2 = add(p1, mul(d1, TL[0]));
+  let f = sub(curl, p2);
+  f = unit(sub(f, mul(d1, dot(f, d1))));
+  const axis = unit(cross(d1, f));
+  const p3 = add(p2, mul(turn(d1, axis, rad(mcp)), TL[1]));
+  const p4 = add(p3, mul(turn(d1, axis, rad(mcp + ip)), TL[2]));
+  return [p1, p2, p3, p4];
 }
 
 /**
- * A handshape: each finger's state and where the thumb tip goes. thumb is a
- * function of the posed fingers, so it can touch or tuck under them.
+ * The thumb angles that put its tip at `tip` (and its middle joint near `via`,
+ * if given), staying inside what a thumb can do and close to `start`.
+ */
+function reach(tip, { via = null, start = [15, 45, 20, 20], curl = CURL, limits = LIMITS } = {}) {
+  const cost = (q) => {
+    const t = thumbJoints(q, curl);
+    let c = len(sub(t[3], tip)) ** 2;
+    if (via) c += 0.5 * len(sub(t[2], via)) ** 2;
+    return c + 1e-6 * q.reduce((s, x, i) => s + (x - start[i]) ** 2, 0);
+  };
+  const descend = (from) => {
+    let p = from.map((x, i) => clamp(x, limits[i]));
+    let best = cost(p);
+    for (let step = 16; step > 0.05; step /= 2) {
+      for (let it = 0; it < 80; it++) {
+        let moved = false;
+        for (let i = 0; i < 4; i++) {
+          for (const s of [step, -step]) {
+            const q = [...p];
+            q[i] = clamp(q[i] + s, limits[i]);
+            const c = cost(q);
+            if (c < best) { best = c; p = q; moved = true; }
+          }
+        }
+        if (!moved) break;
+      }
+    }
+    return [best, p];
+  };
+  // Start from the suggested pose and from a spread of others; keep the best.
+  let best = descend(start);
+  for (const yaw of [-40, -10, 20, 50, 80])
+    for (const lift of [0, 30, 60, 90])
+      for (const bend of [0, 40]) {
+        const r = descend([yaw, lift, bend, bend]);
+        if (r[0] < best[0] - 1e-5) best = r;
+      }
+  return best[1];
+}
+
+/**
+ * A handshape: each finger's state and the thumb. thumb is a function of the
+ * posed fingers giving { tip, via, start, curl } to reach for, or fixed angles.
  */
 function shape({ index = "fist", middle = "fist", ring = "fist", pinky = "fist", spread = 3, cross: crossOver = 0, thumb: th }) {
   const st = (s) => (typeof s === "string" ? F[s] : s);
   const j = new Array(21);
   j[0] = [0, 0, 0];
   const f = {
-    index: finger("index", st(index), spread),
+    index: finger("index", st(index), spread, crossOver ? -crossOver * 0.4 : 0),
     middle: finger("middle", st(middle), spread, crossOver),
     ring: finger("ring", st(ring), spread),
     pinky: finger("pinky", st(pinky), spread),
   };
   for (const [name, ids] of Object.entries(CHAINS)) ids.forEach((id, k) => (j[id] = f[name][k]));
-  const [target, hint] = th(j);
-  thumb(target, hint).forEach((p, k) => (j[1 + k] = p));
+  const want = th(j);
+  const angles = Array.isArray(want) ? want : reach(want.tip, want);
+  thumbJoints(angles, want.curl).forEach((p, k) => (j[1 + k] = p));
   return j;
 }
 
-// Where the thumb goes, as [tip target, starting direction].
+// Where the thumb goes. Distances are in hand units: wrist to middle knuckle is
+// about 0.53, a finger is about 0.11 thick and the thumb a little more.
+const front = (p, d) => add(p, [0, 0, d]);
 const T = {
-  /** Folded across the palm (B, 4). */
-  across: (j) => [add(local[13], [-0.02, -0.12, 0.16]), [-0.3, 0.6, 0.7]],
-  /** Up the side of the fist (A, 10). */
-  side: (j) => [add(local[5], [0.17, 0.2, 0.08]), [0.3, 1, 0.2]],
-  /** Over the front of the curled fingers (S). */
-  overFist: (j) => [add(mix(j[6], j[10], 0.5), [0, -0.02, 0.1]), [-0.2, 0.6, 0.8]],
-  /** Holding down the curled ring and pinky (U, V, W, R, H, K...). */
-  holdRing: (j) => [add(mix(j[15], j[19], 0.3), [0, 0.03, 0.08]), [-0.2, 0.6, 0.8]],
-  holdMiddle: (j) => [add(j[11], [0, 0.02, 0.08]), [-0.2, 0.6, 0.8]],
+  /** Folded across the palm, below the fingers (B, 4). */
+  across: () => ({ tip: [-0.08, 0.4, 0.13], via: [0.12, 0.36, 0.16], start: [-20, 50, 30, 10], curl: [-0.5, 0.35, 0.1] }),
+  /** Straight up the side of the fist, against the index finger (A). */
+  side: () => ({ tip: [0.25, 0.5, 0.1], via: [0.29, 0.36, 0.1], start: [40, 5, 30, 0], curl: [-0.2, 0.9, 0.1], limits: [[0, 65], [-10, 30], [-10, 55], [-10, 30]] }),
+  /** Straight up, clear of the fist (10). */
+  up: () => ({ tip: [0.3, 0.72, 0.1], start: [15, 15, 0, 0] }),
+  /** Across the front of the fingers, over the middle joints of index and middle (S, I). */
+  overFist: (j) => ({ tip: front(add(mix(j[7], j[11], 0.8), [0, 0.05, 0]), 0.13), via: front(add(j[7], [0.1, 0.03, 0]), 0.14), start: [-10, 60, 30, 20], curl: [-0.5, 0.4, 0.3] }),
+  /** Holding down a curled finger by its middle joint. */
+  hold: (...ids) => (j) => ({ tip: front(mix(...ids.map((i) => j[i]), 0.5), 0.12), start: [-10, 60, 30, 20] }),
   /** Out to the side (L, Y, 3, 5). */
-  out: (j) => [[0.85, 0.42, 0.12], [1, 0.4, 0.2]],
-  /** Tucked under the curled fingertips (E). */
-  underTips: (j) => [add(mix(j[8], j[16], 0.5), [0, -0.14, 0.02]), [-0.3, 0.5, 0.8]],
-  /** Poking up between the given knuckles, under the fingers (T, N, M). */
-  between: (a, b) => (j) => [add(mix(j[a], j[b], 0.5), [0, 0.02, 0.06]), [-0.3, 0.6, 0.7]],
+  out: () => [80, 20, 0, 5],
+  /** Tucked low across the palm, under the curled fingertips (E). */
+  underTips: (j) => ({ tip: add(mix(j[12], j[16], 0.5), [0, -0.08, 0]), via: add(j[8], [0.04, -0.08, 0]), start: [-20, 55, 30, 15], curl: [-0.5, 0.35, 0.12] }),
+  /** Under the draped fingers, the tip showing between two of them (T, N, M). */
+  between: (a, b) => (j) => ({ tip: add(mix(j[a], j[b], 0.5), [0, -0.11, -0.06]), via: [0.1, 0.33, 0.08], start: [-15, 50, 25, 15], curl: [-0.5, 0.35, 0.05] }),
   /** Touching a fingertip (O, F, D, 6 to 9). */
-  touch: (tip, lift = 0) => (j) => [add(j[tip], [0, lift, 0.01]), [-0.1, 0.6, 0.8]],
+  touch: (tip, lift = 0) => (j) => ({ tip: add(j[tip], [0.03, lift, 0.04]), start: [0, 55, 20, 20] }),
   /** Opposite the fingertips with a gap (C). */
-  gap: (j) => [add(j[8], [0.08, -0.36, 0]), [0.3, 0.5, 0.8]],
-  /** Pointing along the index, a little in front of it (G, Q). */
-  alongIndex: (j) => [add(local[5], [0.08, 0.32, 0.24]), [0.1, 0.8, 0.6]],
-  /** Between index and middle, touching the middle finger (K, P). */
-  betweenUp: (j) => [add(mix(j[6], j[10], 0.5), [0.02, 0, 0.06]), [-0.1, 0.8, 0.6]],
+  gap: (j) => ({ tip: add(j[8], [0.06, -0.34, 0.02]), start: [20, 55, 10, 10] }),
+  /** Alongside the index, pointing the same way (G, Q). */
+  alongIndex: () => ({ tip: [0.25, 0.64, 0.13], start: [10, 25, 0, 0] }),
+  /** Between index and middle, against the middle finger (K, P). */
+  betweenUp: (j) => ({ tip: add(mix(j[9], j[10], 0.6), [0.06, 0, 0.03]), start: [0, 45, 20, 10] }),
 };
 
 const HANDS = {
@@ -155,23 +201,23 @@ const HANDS = {
   b: shape({ index: "up", middle: "up", ring: "up", pinky: "up", spread: 0.6, thumb: T.across }),
   c: shape({ index: "curve", middle: "curve", ring: "curve", pinky: "curve", spread: 0.5, thumb: T.gap }),
   d: shape({ index: "up", middle: "round", ring: "round", pinky: "round", thumb: T.touch(12) }),
-  e: shape({ index: "claw", middle: "claw", ring: "claw", pinky: "claw", spread: 0.5, thumb: T.underTips }),
+  e: shape({ index: "claw", middle: "claw", ring: "claw", pinky: "claw", spread: 0.3, thumb: T.underTips }),
   f: shape({ index: "round", middle: "up", ring: "up", pinky: "up", spread: 6, thumb: T.touch(8) }),
   g: shape({ index: "up", thumb: T.alongIndex }),
-  h: shape({ index: "up", middle: "up", spread: 0.5, thumb: T.holdRing }),
+  h: shape({ index: "up", middle: "up", spread: 0.5, thumb: T.hold(14, 18) }),
   i: shape({ pinky: "up", thumb: T.overFist }),
-  k: shape({ index: "up", middle: [35, 0, 0], spread: 6, thumb: T.betweenUp }),
+  k: shape({ index: "up", middle: [40, 0, 0], spread: 6, thumb: T.betweenUp }),
   l: shape({ index: "up", thumb: T.out }),
-  m: shape({ index: "drape", middle: "drape", ring: "drape", thumb: T.between(14, 18) }),
-  n: shape({ index: "drape", middle: "drape", thumb: T.between(10, 14) }),
+  m: shape({ index: "drape", middle: "drape", ring: "drape", thumb: T.between(15, 19) }),
+  n: shape({ index: "drape", middle: "drape", thumb: T.between(11, 15) }),
   o: shape({ index: "round", middle: "round", ring: "round", pinky: "round", spread: 0.5, thumb: T.touch(8, -0.02) }),
-  r: shape({ index: "up", middle: "up", spread: -1.2, cross: 7, thumb: T.holdRing }),
+  r: shape({ index: "up", middle: "up", spread: -0.5, cross: 14, thumb: T.hold(14, 18) }),
   s: shape({ thumb: T.overFist }),
-  t: shape({ index: [70, 100, 50], thumb: T.between(6, 10) }),
-  u: shape({ index: "up", middle: "up", spread: 0.4, thumb: T.holdRing }),
-  v: shape({ index: "up", middle: "up", spread: 14, thumb: T.holdRing }),
-  w: shape({ index: "up", middle: "up", ring: "up", spread: 9, thumb: T.touch(20, 0.02) }),
-  x: shape({ index: "hook", thumb: T.holdMiddle }),
+  t: shape({ index: [70, 100, 55], thumb: (j) => ({ tip: add(mix(j[5], j[9], 0.5), [0, 0.04, 0.16]), via: [0.24, 0.44, 0.24], start: [-5, 55, 25, 10] }) }),
+  u: shape({ index: "up", middle: "up", spread: 0.4, thumb: T.hold(14, 18) }),
+  v: shape({ index: "up", middle: "up", spread: 14, thumb: T.hold(14, 18) }),
+  w: shape({ index: "up", middle: "up", ring: "up", spread: 9, thumb: T.hold(18, 19) }),
+  x: shape({ index: "hook", thumb: T.hold(10, 14) }),
   y: shape({ pinky: "up", spread: 10, thumb: T.out }),
   4: shape({ index: "up", middle: "up", ring: "up", pinky: "up", spread: 6, thumb: T.across }),
   5: shape({ index: "up", middle: "up", ring: "up", pinky: "up", spread: 10, thumb: T.out }),
@@ -182,19 +228,20 @@ const HANDS = {
   9: shape({ index: "bend", middle: "up", ring: "up", pinky: "up", spread: 7, thumb: T.touch(8) }),
 };
 HANDS.j = HANDS.i;
-HANDS.z = shape({ index: "up", thumb: T.holdMiddle });
+HANDS.z = shape({ index: "up", thumb: T.hold(10, 14) });
 HANDS.p = HANDS.k;
 HANDS.q = HANDS.g;
 HANDS[0] = HANDS.o;
-HANDS[1] = shape({ index: "up", thumb: T.holdMiddle });
+HANDS[1] = shape({ index: "up", thumb: T.hold(10, 14) });
 HANDS[2] = HANDS.v;
-HANDS[10] = HANDS.a;
+HANDS[10] = shape({ thumb: T.up });
 
 /** Orientation as a list of [axis, degrees] turns, applied in order. */
 const FACE_VIEWER = [[UP, -12]]; // a little towards the middle, as people hold it
 const FACE_SIGNER = [[UP, 180 - 12]];
 const SIDEWAYS = [[N, -90], [A, 180]]; // fingers point across to the middle, thumb on top, palm to the signer
-const DOWN = [[A, 125], [UP, -20]];
+const DOWN = [[A, 115], [UP, 60]]; // fingers down and forward, seen from the side
+const HALF_SIDE = [[UP, -55]]; // turned part way, so a circle of fingers shows (D)
 const OPEN_SIDE = [[UP, 70]]; // palm to the middle, so the shape shows
 
 function orient(joints, turns) {
@@ -207,8 +254,8 @@ const NOTES = {
   a: "A fist with the thumb straight up its side.",
   b: "Fingers straight up and together, thumb folded across the palm.",
   c: "Curve the hand into a C, as if holding a cup.",
-  d: "Index up; the other fingertips touch the thumb, making a circle.",
-  e: "Fingertips bent down to rest on the thumb, tucked across the palm.",
+  d: "Index up; the other fingertips curve down to touch the thumb tip, making a circle. Unlike 1, the circle shows.",
+  e: "Curl the fingers tight so their tips rest on the thumb, folded low across the palm.",
   f: "Index and thumb tips touch in a circle; the other three fingers stand up.",
   g: "Index and thumb point sideways, parallel, the rest of the hand closed.",
   h: "Index and middle together, pointing sideways.",
@@ -216,14 +263,14 @@ const NOTES = {
   j: "Make I, then draw a J in the air with the little finger.",
   k: "Index up, middle angled forward, thumb tip between them.",
   l: "Index up and thumb out: an L.",
-  m: "Thumb tucked under the first three fingers.",
-  n: "Thumb tucked under the first two fingers.",
+  m: "Three fingers folded over the thumb; its tip shows between the ring and little fingers.",
+  n: "Two fingers folded over the thumb; its tip shows between the middle and ring fingers.",
   o: "All fingertips meet the thumb in an O.",
   p: "K, pointed down.",
   q: "G, pointed down.",
   r: "Index and middle up and crossed.",
-  s: "A fist with the thumb across the front of the fingers.",
-  t: "Thumb tucked between the index and middle fingers.",
+  s: "A fist with the thumb flat across the front of the fingers. (In A it is up the side.)",
+  t: "Index curled over the thumb, whose tip pokes up between the index and middle fingers.",
   u: "Index and middle up, together.",
   v: "Index and middle up, apart: a V.",
   w: "Index, middle and ring up and apart; the thumb holds the little finger.",
@@ -253,6 +300,7 @@ const SIGNS = [
 ];
 const special = {
   c: OPEN_SIDE,
+  d: HALF_SIDE,
   o: OPEN_SIDE,
   0: OPEN_SIDE,
   g: SIDEWAYS,
@@ -285,9 +333,9 @@ function at(id, s) {
   }
   const turns = special[id] ?? (SIGNS.find((x) => x.id === id).turns);
   // Hands turned sideways or down are lifted, so they stay beside the chin.
-  const lift = special[id] === SIDEWAYS || special[id] === DOWN ? 0.4 : 0;
+  const lift = special[id] === SIDEWAYS ? 0.4 : special[id] === DOWN ? 0.85 : 0;
   // A held letter is still, but a living hand drifts a little.
-  return { joints: orient(hand, turns), shift: [0.008 * Math.sin(s * 5), lift + 0.01 * Math.sin(s * 3.3), 0] };
+  return { joints: orient(hand, turns), shift: [(special[id] === DOWN ? -0.25 : 0) + 0.008 * Math.sin(s * 5), lift + 0.01 * Math.sin(s * 3.3), 0] };
 }
 
 // The arm and face from the moment BYE's hand is highest and straightest.

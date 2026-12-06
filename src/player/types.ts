@@ -21,6 +21,8 @@ export type PoseName =
 export interface SignFrame {
   t: number;
   hand: TrackedHand | null;
+  /** The other hand, in two-handed signs: mirroring the first, or held still as a base it touches. */
+  other?: TrackedHand | null;
   pose: Record<PoseName, PosePoint> | null;
   /** Unit right, up and forward vectors of the head. */
   head: [Vec3, Vec3, Vec3] | null;

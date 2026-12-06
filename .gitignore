@@ -26,3 +26,6 @@ public/private/
 !public/mediapipe/*.task
 # Copied from node_modules before each dev or build (tools/copy_mediapipe.mjs).
 public/mediapipe/wasm/
+
+# Avatar sources (made from photos of a real person) stay out of the repository.
+art/yuping/

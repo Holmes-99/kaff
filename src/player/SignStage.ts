@@ -44,6 +44,13 @@ const PATH_COLOUR = "#1b2257"; // indigo: stands out on the pink shirt and the t
 const PATH_SEGMENTS = 120;
 const PATH_SIDES = 8;
 
+/**
+ * How much of a recorded head turn the avatar copies. Signers glance at their
+ * phone or lyrics while filming; copied in full, the avatar looks away from the
+ * learner. The eyes then find the viewer (see Signer.lookAt).
+ */
+const HEAD_KEEP = 0.6;
+
 function headTurn(head: SignFrame["head"]): THREE.Quaternion | null {
   if (!head) return null;
   const [x, y, z] = head.map((v) => new THREE.Vector3(...v));
@@ -215,6 +222,7 @@ export class SignStage {
     let previous = new THREE.Quaternion();
     const headRows = turns.map(({ q }) => {
       q.multiply(undo);
+      q.copy(new THREE.Quaternion().slerp(q, HEAD_KEEP));
       if (q.dot(previous) < 0) q.set(-q.x, -q.y, -q.z, -q.w); // the same turn, written nearer the last
       previous = q;
       return q.toArray() as number[];
@@ -393,6 +401,7 @@ export class SignStage {
     let previous = new THREE.Quaternion();
     const headRows = turns.map(({ q }) => {
       q.multiply(undo);
+      q.copy(new THREE.Quaternion().slerp(q, HEAD_KEEP));
       if (q.dot(previous) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
       previous = q;
       return q.toArray() as number[];
@@ -709,6 +718,8 @@ export class SignStage {
   }
 
   render() {
+    // Eye contact: the eyes find the camera after every pose change.
+    this.signer?.lookAt(this.camera.position);
     this.renderer.render(this.scene, this.camera);
     this.dirty = false;
   }

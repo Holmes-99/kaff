@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { FINGERS, FINGER_NAMES, palmTurn, restJoints, useRestHand } from "./handPose";
+import { FINGERS, FINGER_NAMES, palmTurn, restJoints, useRestHand, type BodySurface } from "./handPose";
 import rest from "./hand-rest.json";
 import type { Side } from "./types";
 
@@ -38,6 +38,12 @@ const PAIRS = ["eyeBlink", "eyeSquint", "browDown", "browOuterUp", "mouthSmile",
 const lid = (v: number) => (v < 0.55 ? v * 0.3 : 0.165 + ((v - 0.55) / 0.45) * 0.835);
 /** How far the eyes may turn in their sockets to meet the viewer, in radians. */
 const GAZE_LIMIT = 0.45;
+// Keeping the arms out of the body, in player units (the face is 1 tall).
+/** How thick the body is, front to back: further behind its front a point is behind it, not in it. */
+const BODY_DEPTH = 1.2;
+/** From the middle of the wrist and of the forearm to their skin. */
+const WRIST_SKIN = 0.14;
+const FOREARM_SKIN = 0.18;
 /**
  * A soft, friendly resting face: a slight smile and lifted brows, like a teacher
  * who is glad you are here. It fades out when the recording frowns or lowers
@@ -222,6 +228,41 @@ export class Signer {
         parentTurn = own;
       });
     });
+  }
+
+  /**
+   * Keep the arm out of the body. Recorded frames already keep the hand in
+   * front of the face and chest, but the moves between them, a fast sign, or a
+   * tracked elbow can still pass through, which looks like the body is hollow.
+   * The forearm is moved forward until it is outside, and an elbow inside the
+   * torso is moved out to the side. The hand keeps its turn and shape.
+   */
+  keepOut(side: Side, front: BodySurface) {
+    const arm = this.arms[side];
+    const s = arm.shoulder.bone.getWorldPosition(v());
+    const e = arm.elbow.bone.getWorldPosition(v());
+    const w = arm.hand.bone.getWorldPosition(v());
+    // How far behind the front of the body a point is, if it is inside it (0 if not).
+    const inside = (p: THREE.Vector3, skin: number) => {
+      const d = front(p.x, p.y);
+      if (!Number.isFinite(d) || p.z < d - BODY_DEPTH) return 0;
+      return Math.max(0, d + skin - p.z);
+    };
+    let forward = 0;
+    for (const k of [0.4, 0.7, 1]) {
+      // With the elbow still, moving the wrist moves this point k as far.
+      forward = Math.max(forward, inside(e.clone().lerp(w, k), k === 1 ? WRIST_SKIN : FOREARM_SKIN) / k);
+    }
+    const elbowIn = inside(e, FOREARM_SKIN) > 0 && Math.abs(e.x) < Math.abs(s.x);
+    if (forward === 0 && !elbowIn) return;
+    const hand = this.world(arm.hand);
+    let wrist = w.clone().add(new THREE.Vector3(0, 0, Math.min(forward, 1)));
+    const span = (arm.upper + arm.forearm) * 0.999;
+    if (wrist.distanceTo(s) > span) wrist = s.clone().add(wrist.sub(s).setLength(span));
+    const hint = elbowIn ? e.clone().add(new THREE.Vector3(arm.out * 0.5, 0, 0.3)) : e;
+    const elbow = this.solveElbow(arm, s, wrist, hint);
+    this.setArm(arm, s, elbow, wrist, hand);
+    this.setWorld(arm.hand, hand);
   }
 
   /** The arm's current bone rotations, to blend between later. */

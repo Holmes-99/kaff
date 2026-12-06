@@ -20,17 +20,19 @@ function load() {
   loading ??= (async () => {
     const { FilesetResolver, HandLandmarker, FaceDetector } = await import("@mediapipe/tasks-vision");
     const files = await FilesetResolver.forVisionTasks(`${base}wasm`);
-    const [hands, faces] = await Promise.all([
+    // The GPU is faster, but some phones can't run the models on it; then the CPU does.
+    const make = (delegate: "GPU" | "CPU") => Promise.all([
       HandLandmarker.createFromOptions(files, {
-        baseOptions: { modelAssetPath: `${base}hand_landmarker.task`, delegate: "GPU" },
+        baseOptions: { modelAssetPath: `${base}hand_landmarker.task`, delegate },
         runningMode: "VIDEO",
         numHands: 1,
       }),
       FaceDetector.createFromOptions(files, {
-        baseOptions: { modelAssetPath: `${base}face_detector.tflite`, delegate: "GPU" },
+        baseOptions: { modelAssetPath: `${base}face_detector.tflite`, delegate },
         runningMode: "VIDEO",
       }),
     ]);
+    const [hands, faces] = await make("GPU").catch(() => make("CPU"));
     return { hands, faces };
   })();
   loading.catch(() => { loading = null; });

@@ -17,6 +17,10 @@
 import fs from "node:fs";
 import path from "node:path";
 
+/** Her covers go by aliases here. The real video ids stay in art/signer-y/cover-ids.json, outside the repo. */
+const IDS = fs.existsSync("art/signer-y/cover-ids.json") ? JSON.parse(fs.readFileSync("art/signer-y/cover-ids.json", "utf8")) : {};
+const real = (alias) => IDS[alias] ?? alias;
+
 const [, , captionsDir, , officialDir, outDir] = process.argv;
 
 /** Song id, title shown, artist, official video, LRCLIB id, and her covers of it. */
@@ -56,7 +60,7 @@ function alike(a, b) {
 
 /** Her caption words, each at its share of the caption's time on screen. */
 function captionWords(video) {
-  const runs = JSON.parse(fs.readFileSync(path.join(captionsDir, `${video}.json`), "utf8"));
+  const runs = JSON.parse(fs.readFileSync(path.join(captionsDir, `${real(video)}.json`), "utf8"));
   const words = [];
   let last = "";
   for (const [text, s, e] of runs) {
@@ -158,7 +162,7 @@ for (const [id, title, artist, video, lrclib, covers] of COVERS) {
   // Her cover that follows the most of the song.
   let chosen = null;
   for (const cover of covers) {
-    if (!fs.existsSync(path.join(captionsDir, `${cover}.json`))) continue;
+    if (!fs.existsSync(path.join(captionsDir, `${real(cover)}.json`))) continue;
     const words = captionWords(cover);
     const { score, pairs } = localAlign(words, heard);
     if (!chosen || score > chosen.score) chosen = { cover, words, score, pairs };

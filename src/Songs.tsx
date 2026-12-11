@@ -124,7 +124,7 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
           onClock={setClock} onError={() => setFailed(true)} />)}
       {playing && performance?.credits && performance.credits.length > 0 && (
         <p className="quiet">Signed by {performance.credits.map((c, i) => (
-          <span key={c.url}>{i > 0 && " and "}<a href={c.url} target="_blank" rel="noreferrer">{c.name}</a></span>
+          <span key={i}>{i > 0 && " and "}{c.url ? <a href={c.url} target="_blank" rel="noreferrer">{c.name}</a> : c.name}</span>
         ))}, shared with their permission. Kaff's signer follows their hands.</p>
       )}
       {playing && <p className="quiet">Tap any word to jump the song there. Pink words are ones Kaff teaches. The song plays from

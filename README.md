@@ -34,7 +34,7 @@ on the hand. Slow her down, or show the path her hand travels.
 
 **Learn with songs.** Nineteen songs people love to sign along to: I Thought I Saw
 Your Face Today, Mystery of Love, Happy, A Thousand Years, Love Yourself and
-Moral of the Story, and thirteen more signed by the signer, from Treat You Better
+Moral of the Story, and thirteen more signed by an anonymous signer, from Treat You Better
 to Runaway. The official video plays while the signer signs, and the lyrics run
 underneath. Tap any word to jump there. Where the signer signed only part of a song,
 only that part plays, so every word you hear is signed.
@@ -59,7 +59,7 @@ Letters and numbers aren't in PopSign, so Kaff builds them by hand from the
 standard ASL handshapes, joint by joint.
 
 The song performances follow signers who shared their covers with Kaff (see
-[Credits](#credits)). the signer sings her covers herself, at her own pace, with each
+[Credits](#credits)). One signer sings her covers herself, at her own pace, with each
 word captioned as she signs it. Kaff matches her captions to the words heard in
 the original recording, then plays her signing stretched to the original's timing.
 
@@ -76,7 +76,7 @@ from YouTube's privacy-enhanced player, which loads only when you press play.
 **Signs:** [PopSign v1.0](https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html)
 by Georgia Tech, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-**Signs by the signer:** an anonymous signer, with her permission.
+**Fourteen word signs:** by an anonymous signer, with her permission.
 
 **Song performances**, used with each performer's permission:
 

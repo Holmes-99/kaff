@@ -13,6 +13,7 @@
  * 1 to 5 face the signer; letters and 6 to 9 face the viewer.
  */
 import fs from "node:fs";
+import { pathToFileURL } from "node:url";
 
 const rest = JSON.parse(fs.readFileSync("src/player/hand-rest.json", "utf8")).joints;
 const bye = JSON.parse(fs.readFileSync("public/signs/bye.json", "utf8"));
@@ -241,7 +242,9 @@ const FACE_VIEWER = [[UP, -12]]; // a little towards the middle, as people hold 
 const FACE_SIGNER = [[UP, 180 - 12]];
 const SIDEWAYS = [[N, -90], [A, 180]]; // fingers point across to the middle, thumb on top, palm to the signer
 const DOWN = [[A, 115], [UP, 60]]; // fingers down and forward, seen from the side
-const HALF_SIDE = [[UP, -55]]; // turned part way, so a circle of fingers shows (D)
+// Palm forward and a little towards the middle, the way the wrist sits naturally.
+// The circle of fingers then faces the viewer and the middle, as in a printed "d".
+const HALF_SIDE = [[UP, 25]];
 const OPEN_SIDE = [[UP, 70]]; // palm to the middle, so the shape shows
 
 function orient(joints, turns) {
@@ -254,7 +257,7 @@ const NOTES = {
   a: "A fist with the thumb straight up its side.",
   b: "Fingers straight up and together, thumb folded across the palm.",
   c: "Curve the hand into a C, as if holding a cup.",
-  d: "Index up; the other fingertips curve down to touch the thumb tip, making a circle. Unlike 1, the circle shows.",
+  d: "Index up, palm facing out; the other fingertips curve down to touch the thumb tip, making a circle. For 1 the palm faces you.",
   e: "Curl the fingers tight so their tips rest on the thumb, folded low across the palm.",
   f: "Index and thumb tips touch in a circle; the other three fingers stand up.",
   g: "Index and thumb point sideways, parallel, the rest of the hand closed.",
@@ -338,58 +341,64 @@ function at(id, s) {
   return { joints: orient(hand, turns), shift: [(special[id] === DOWN ? -0.25 : 0) + 0.008 * Math.sin(s * 5), lift + 0.01 * Math.sin(s * 3.3), 0] };
 }
 
-// The arm and face from the moment BYE's hand is highest and straightest.
-const still = bye.frames.filter((f) => f.hand).reduce((a, b) => (b.hand.at[12][1] > a.hand.at[12][1] ? b : a));
-// Fingerspelling sits lower and further out than a wave: beside the chin, in
-// front of the shoulder, so the face stays clear.
-const wrist = [still.hand.at[0][0] - 0.35, still.hand.at[0][1] - 0.45];
-const METRES = 0.177; // one rest unit is a face height
-const PICTURE = 1.1; // and appears about this many face heights across in the picture
-const round = (x) => Math.round(x * 10000) / 10000;
+// Handshapes and turns, for tools that build two-handed signs (tools/two_hands.mjs).
+export { HANDS, F, T, shape, A, UP, N, turn, rad, unit, cross, add, sub, mul, mix };
 
-const index = JSON.parse(fs.readFileSync("public/signs/index.json", "utf8")).filter((s) => !["Letters", "Numbers"].includes(s.group));
-const built = [];
-for (const { id } of SIGNS) {
-  const number = /^\d+$/.test(id);
-  const seconds = id === "j" || id === "z" ? 1.4 : id === "10" ? 1.3 : HOLD;
-  const fps = 30;
-  const frames = [];
-  for (let i = 0; i <= Math.round(seconds * fps); i++) {
-    const t = i / fps;
-    const { joints, shift } = at(id, t / seconds);
-    frames.push({
-      t: round(t),
-      hand: {
-        at: joints.map((p) => [round(wrist[0] + shift[0] + p[0] * PICTURE), round(wrist[1] + shift[1] + p[1] * PICTURE)]),
-        shape: joints.map((p) => p.map((x) => round(x * METRES))),
+// Built only when run directly, not when another tool imports the handshapes.
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // The arm and face from the moment BYE's hand is highest and straightest.
+  const still = bye.frames.filter((f) => f.hand).reduce((a, b) => (b.hand.at[12][1] > a.hand.at[12][1] ? b : a));
+  // Fingerspelling sits lower and further out than a wave: beside the chin, in
+  // front of the shoulder, so the face stays clear.
+  const wrist = [still.hand.at[0][0] - 0.35, still.hand.at[0][1] - 0.45];
+  const METRES = 0.177; // one rest unit is a face height
+  const PICTURE = 1.1; // and appears about this many face heights across in the picture
+  const round = (x) => Math.round(x * 10000) / 10000;
+
+  const index = JSON.parse(fs.readFileSync("public/signs/index.json", "utf8")).filter((s) => !["Letters", "Numbers"].includes(s.group));
+  const built = [];
+  for (const { id } of SIGNS) {
+    const number = /^\d+$/.test(id);
+    const seconds = id === "j" || id === "z" ? 1.4 : id === "10" ? 1.3 : HOLD;
+    const fps = 30;
+    const frames = [];
+    for (let i = 0; i <= Math.round(seconds * fps); i++) {
+      const t = i / fps;
+      const { joints, shift } = at(id, t / seconds);
+      frames.push({
+        t: round(t),
+        hand: {
+          at: joints.map((p) => [round(wrist[0] + shift[0] + p[0] * PICTURE), round(wrist[1] + shift[1] + p[1] * PICTURE)]),
+          shape: joints.map((p) => p.map((x) => round(x * METRES))),
+        },
+        pose: still.pose,
+        head: still.head,
+        face: still.face,
+      });
+    }
+    const info = {
+      id: number ? `number-${id}` : `letter-${id}`,
+      label: id.toUpperCase(),
+      group: number ? "Numbers" : "Letters",
+      hand: "right",
+      note: NOTES[id],
+      seconds,
+      fps,
+      tracked: [0, seconds],
+      foundPct: 100,
+      reviewed: false,
+      source: {
+        dataset: "Kaff",
+        by: "Built by hand from the ASL manual alphabet and number signs",
+        licence: "MIT",
+        file: "tools/build_letters.mjs",
+        clipStart: 0,
+        changes: "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0).",
       },
-      pose: still.pose,
-      head: still.head,
-      face: still.face,
-    });
+    };
+    fs.writeFileSync(`public/signs/${info.id}.json`, JSON.stringify({ ...info, faceShapes: bye.faceShapes, frames }));
+    built.push(info);
   }
-  const info = {
-    id: number ? `number-${id}` : `letter-${id}`,
-    label: id.toUpperCase(),
-    group: number ? "Numbers" : "Letters",
-    hand: "right",
-    note: NOTES[id],
-    seconds,
-    fps,
-    tracked: [0, seconds],
-    foundPct: 100,
-    reviewed: false,
-    source: {
-      dataset: "Kaff",
-      by: "Built by hand from the ASL manual alphabet and number signs",
-      licence: "MIT",
-      file: "tools/build_letters.mjs",
-      clipStart: 0,
-      changes: "Handshape and movement set joint by joint; arm and face from one moment of BYE (PopSign v1.0, CC BY 4.0).",
-    },
-  };
-  fs.writeFileSync(`public/signs/${info.id}.json`, JSON.stringify({ ...info, faceShapes: bye.faceShapes, frames }));
-  built.push(info);
+  fs.writeFileSync("public/signs/index.json", JSON.stringify([...built, ...index], null, 1) + "\n");
+  console.log(`${built.length} letters and numbers built`);
 }
-fs.writeFileSync("public/signs/index.json", JSON.stringify([...built, ...index], null, 1) + "\n");
-console.log(`${built.length} letters and numbers built`);

@@ -55,7 +55,7 @@ export function Practice({ unlocked, phrases, index, openId, onOpen }: {
           )}
           {openSign && data?.[0] && <p className="step-note">
             {openSign.group === "Letters" || openSign.group === "Numbers" ? openSign.note : startHint(data[0])}</p>}
-          <Player signs={data} captions={openPhrase?.signs.map(label)} label={`The signer is signing ${openPhrase
+          <Player signs={data} captions={openPhrase?.signs.map(label)} voice={ids.map((id) => spoken(label(id)))} label={`The signer is signing ${openPhrase
             ? openPhrase.signs.map(label).join(" ") : openSign?.label}`} />
           {openSign && (
             <CameraCoach key={openSign.id} target={openSign}
@@ -71,7 +71,7 @@ export function Practice({ unlocked, phrases, index, openId, onOpen }: {
                 {data.length > 1 && " A phrase joins separate recordings, so real signers flow it together more smoothly."}</p>
               {data.map((sign) => sign.source.dataset === "signer-y" ? (
                 <p key={sign.id}>{sign.label}: signed by an anonymous signer in{" "}
-                  <a href={sign.source.file}>one of her videos</a>, shared with her permission. {sign.source.changes}</p>
+                  one of her videos, shared with her permission. {sign.source.changes}</p>
               ) : sign.source.dataset === "Kaff" ? (
                 <p key={sign.id}>{sign.label}: built by hand for Kaff. The arm and face come from one moment
                   of BYE in <a href="https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html">PopSign

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { FINGERS, FINGER_NAMES, palmTurn, restJoints, useRestHand } from "./handPose";
+import { FINGERS, FINGER_NAMES, palmTurn, restJoints, useRestHand, type BodySurface } from "./handPose";
 import rest from "./hand-rest.json";
 import type { Side } from "./types";
 
@@ -10,12 +10,40 @@ import type { Side } from "./types";
 const v = () => new THREE.Vector3();
 
 // The tracker reads expressions weaker than they look on video, and a 3D face
-// needs a little more to read at this size. Blinks stay as recorded.
+// needs a little more to read at this size. Lowered brows and squints are kept
+// mild: strengthened, they make a friendly signer look cross.
 const FACE_GAIN: Record<string, number> = {
-  browDownLeft: 1.8, browDownRight: 1.8, browInnerUp: 1.8, browOuterUpLeft: 1.8, browOuterUpRight: 1.8,
-  eyeSquintLeft: 1.3, eyeSquintRight: 1.3, jawOpen: 1.3, mouthFunnel: 1.4, mouthPucker: 1.4,
+  browDownLeft: 1.1, browDownRight: 1.1, browInnerUp: 1.8, browOuterUpLeft: 1.8, browOuterUpRight: 1.8,
+  eyeSquintLeft: 0.7, eyeSquintRight: 0.7, mouthFunnel: 1.4, mouthPucker: 1.4,
   mouthSmileLeft: 1.6, mouthSmileRight: 1.6, mouthFrownLeft: 1.6, mouthFrownRight: 1.6,
 };
+/**
+ * The most a shape may show. Some avatars' jawOpen is a full gape that bares
+ * the back teeth, so the jaw stops at an open, speaking mouth.
+ */
+const FACE_MAX: Record<string, number> = { jawOpen: 0.35, eyeSquintLeft: 0.4, eyeSquintRight: 0.4 };
+/**
+ * Avaturn faces (Sage) open much further for the same value: past these the
+ * lips spread and bare the teeth back to the molars.
+ */
+const AVATURN_MAX: Record<string, number> = {
+  ...FACE_MAX, jawOpen: 0.15, mouthFunnel: 0.25, mouthPucker: 0.4, mouthSmileLeft: 0.4, mouthSmileRight: 0.4,
+};
+/**
+ * Left and right are read separately and often disagree, which on a 3D face
+ * looks like a wink or a smirk. Both sides get their average.
+ */
+const PAIRS = ["eyeBlink", "eyeSquint", "browDown", "browOuterUp", "mouthSmile", "mouthFrown"];
+/** Recorded eyelids droop whenever the signer looks down; only a real blink closes them. */
+const lid = (v: number) => (v < 0.55 ? v * 0.3 : 0.165 + ((v - 0.55) / 0.45) * 0.835);
+/** How far the eyes may turn in their sockets to meet the viewer, in radians. */
+const GAZE_LIMIT = 0.45;
+// Keeping the arms out of the body, in player units (the face is 1 tall).
+/** How thick the body is, front to back: further behind its front a point is behind it, not in it. */
+const BODY_DEPTH = 1.2;
+/** From the middle of the wrist and of the forearm to their skin. */
+const WRIST_SKIN = 0.14;
+const FOREARM_SKIN = 0.18;
 /**
  * A soft, friendly resting face: a slight smile and lifted brows, like a teacher
  * who is glad you are here. It fades out when the recording frowns or lowers
@@ -74,6 +102,8 @@ export class Signer {
   private arms: Record<Side, Arm>;
   private head: Joint;
   private neck: Joint;
+  private eyes: Joint[] = [];
+  private faceMax = FACE_MAX;
   private chest: Joint | null;
   private morphs: { mesh: THREE.Mesh; index: Map<string, number> }[] = [];
 
@@ -146,6 +176,12 @@ export class Signer {
     this.arms = { right: arm("right"), left: arm("left") };
     this.head = joint("Bip01 Head");
     this.neck = joint("Bip01 Neck");
+    // Eyes, when the model has them: Rocketbox names, then Avaturn names.
+    for (const pair of [["Bip01 LEye", "Bip01 REye"], ["LeftEye", "RightEye"]]) {
+      if (this.eyes.length) break;
+      try { this.eyes = pair.map((n) => joint(n)); } catch { this.eyes = []; }
+    }
+    if (model.getObjectByName("LeftEye")) this.faceMax = AVATURN_MAX;
     this.chest = model.getObjectByName("Bip01_Spine2") ? joint("Bip01 Spine2") : null;
   }
 
@@ -192,6 +228,41 @@ export class Signer {
         parentTurn = own;
       });
     });
+  }
+
+  /**
+   * Keep the arm out of the body. Recorded frames already keep the hand in
+   * front of the face and chest, but the moves between them, a fast sign, or a
+   * tracked elbow can still pass through, which looks like the body is hollow.
+   * The forearm is moved forward until it is outside, and an elbow inside the
+   * torso is moved out to the side. The hand keeps its turn and shape.
+   */
+  keepOut(side: Side, front: BodySurface) {
+    const arm = this.arms[side];
+    const s = arm.shoulder.bone.getWorldPosition(v());
+    const e = arm.elbow.bone.getWorldPosition(v());
+    const w = arm.hand.bone.getWorldPosition(v());
+    // How far behind the front of the body a point is, if it is inside it (0 if not).
+    const inside = (p: THREE.Vector3, skin: number) => {
+      const d = front(p.x, p.y);
+      if (!Number.isFinite(d) || p.z < d - BODY_DEPTH) return 0;
+      return Math.max(0, d + skin - p.z);
+    };
+    let forward = 0;
+    for (const k of [0.4, 0.7, 1]) {
+      // With the elbow still, moving the wrist moves this point k as far.
+      forward = Math.max(forward, inside(e.clone().lerp(w, k), k === 1 ? WRIST_SKIN : FOREARM_SKIN) / k);
+    }
+    const elbowIn = inside(e, FOREARM_SKIN) > 0 && Math.abs(e.x) < Math.abs(s.x);
+    if (forward === 0 && !elbowIn) return;
+    const hand = this.world(arm.hand);
+    let wrist = w.clone().add(new THREE.Vector3(0, 0, Math.min(forward, 1)));
+    const span = (arm.upper + arm.forearm) * 0.999;
+    if (wrist.distanceTo(s) > span) wrist = s.clone().add(wrist.sub(s).setLength(span));
+    const hint = elbowIn ? e.clone().add(new THREE.Vector3(arm.out * 0.5, 0, 0.3)) : e;
+    const elbow = this.solveElbow(arm, s, wrist, hint);
+    this.setArm(arm, s, elbow, wrist, hand);
+    this.setWorld(arm.hand, hand);
   }
 
   /** The arm's current bone rotations, to blend between later. */
@@ -278,8 +349,36 @@ export class Signer {
     this.setWorld(this.head, turn.clone().multiply(this.head.restWorld));
   }
 
+  /**
+   * Turn the eyes towards a point (the viewer), within what eyes can do, so the
+   * signer keeps eye contact even when the head turns.
+   */
+  lookAt(target: THREE.Vector3) {
+    if (!this.eyes.length) return;
+    const headNow = this.head.bone.getWorldQuaternion(q());
+    const headTurned = headNow.multiply(this.head.restWorld.clone().invert());
+    for (const eye of this.eyes) {
+      const resting = headTurned.clone().multiply(eye.restWorld);
+      // At rest every avatar faces the viewer along +z.
+      const ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(headTurned);
+      const wanted = target.clone().sub(eye.bone.getWorldPosition(v())).normalize();
+      let swing = q().setFromUnitVectors(ahead, wanted);
+      const angle = 2 * Math.acos(Math.min(1, Math.abs(swing.w)));
+      if (angle > GAZE_LIMIT) swing = q().slerp(swing, GAZE_LIMIT / angle);
+      this.setWorld(eye, swing.multiply(resting));
+    }
+  }
+
   /** Set the recorded expressions, plus a blink (0 to 1). Missing names are left at zero. */
-  setFace(names: string[], values: number[], blink = 0) {
+  setFace(names: string[], recorded: number[], blink = 0) {
+    const values = recorded.slice();
+    const at = new Map(names.map((name, i) => [name, i]));
+    for (const pair of PAIRS) {
+      const l = at.get(`${pair}Left`), r = at.get(`${pair}Right`);
+      if (l === undefined || r === undefined) continue;
+      const mean = ((values[l] ?? 0) + (values[r] ?? 0)) / 2;
+      values[l] = values[r] = pair === "eyeBlink" ? lid(mean) : mean;
+    }
     for (const { mesh, index } of this.morphs) {
       const influences = mesh.morphTargetInfluences!;
       influences.fill(0);
@@ -288,7 +387,7 @@ export class Signer {
       names.forEach((name, i) => {
         const at = index.get(name);
         const value = (values[i] ?? 0) * (FACE_GAIN[name] ?? 1) + (FACE_BASE[name] ?? 0) * (1 - against);
-        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(value, 0, 1);
+        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(value, 0, this.faceMax[name] ?? 1);
       });
       for (const name of ["eyeBlinkLeft", "eyeBlinkRight"]) {
         const at = index.get(name);

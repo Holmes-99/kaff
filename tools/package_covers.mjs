@@ -12,6 +12,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+/** Her covers go by aliases here. The real video ids stay in art/signer-y/cover-ids.json, outside the repo. */
+const IDS = fs.existsSync("art/signer-y/cover-ids.json") ? JSON.parse(fs.readFileSync("art/signer-y/cover-ids.json", "utf8")) : {};
+const real = (alias) => IDS[alias] ?? alias;
+
 const [, , motionDir, timingDir, python] = process.argv;
 
 const mirrorAt = ([x, y]) => [-x, y];
@@ -24,7 +28,7 @@ const round = (v) => (Array.isArray(v) ? v.map(round) : typeof v === "number" ? 
 
 const summary = JSON.parse(fs.readFileSync(path.join(timingDir, "summary.json"), "utf8"));
 for (const song of summary) {
-  const motion = JSON.parse(fs.readFileSync(path.join(motionDir, `${song.cover}.json`), "utf8"));
+  const motion = JSON.parse(fs.readFileSync(path.join(motionDir, `${real(song.cover)}.json`), "utf8"));
   const shapes = motion.faceShapes;
   motion.frames = motion.frames.map((f) => ({
     t: f.t,
@@ -40,6 +44,6 @@ for (const song of summary) {
   execFileSync(python, ["tools/package_performance.py", path.join(tmp, "motion.json"), path.join(timingDir, `${song.id}.anchors.json`), out], { stdio: "inherit" });
   fs.rmSync(tmp, { recursive: true });
   const perf = JSON.parse(fs.readFileSync(out, "utf8"));
-  const credited = { credits: [{ name: "signer-y", url: `/video/${song.cover}` }], ...round(perf) };
+  const credited = { credits: [{ name: "an anonymous signer", url: "" }], ...round(perf) };
   fs.writeFileSync(out, JSON.stringify(credited));
 }

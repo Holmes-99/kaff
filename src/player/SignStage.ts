@@ -9,7 +9,7 @@ import type { Performance, Side, SignData, SignFrame } from "./types";
 
 export type ViewName = "front" | "side" | "mine" | "hand";
 
-const TARGET = new THREE.Vector3(0, -0.36, 0.15);
+const TARGET = new THREE.Vector3(0, -0.95, 0.15);
 
 // One loop: the hand rises from rest, signs, holds the last shape, lowers and
 // pauses. Only the signing part changes with the speed.
@@ -39,10 +39,66 @@ const PART_GAP = 0.25;
 const PART_MIN = 0.4;
 /** How long an arm takes to rise from rest at the start of a stretch, and to settle at its end. */
 const PART_FADE = 0.3;
+/**
+ * A wrist further than this from where its neighbouring frames put it is a
+ * tracker mistake, not a movement (in the tracker's units the shoulders are
+ * about 1.75 apart, so this is half a shoulder width within a tenth of a second).
+ */
+const GLITCH = 0.8;
+/** Two hands closer than this are one hand found twice. */
+const TWIN = 0.2;
+
+type Frames = Performance["frames"];
+const wristOf = (f: Frames[number], side: Side) => f[side]?.at?.[0];
+
+/**
+ * Drop the hand frames a video tracker gets wrong, which the avatar would
+ * otherwise copy as a flick of the arm: a wrist that jumps away for a moment
+ * and comes back, and one hand reported as both. A dropped frame is filled in
+ * from its neighbours.
+ */
+function withoutGlitches(frames: Frames): Frames {
+  const bad = { left: new Set<number>(), right: new Set<number>() };
+  for (const side of ["left", "right"] as Side[]) {
+    frames.forEach((f, i) => {
+      const w = wristOf(f, side);
+      if (!w) return;
+      const near: number[][] = [];
+      for (let d = -3; d <= 3; d++) {
+        const n = d === 0 ? undefined : frames[i + d] && wristOf(frames[i + d], side);
+        if (n) near.push(n);
+      }
+      if (near.length < 2) return;
+      const mid = (k: number) => near.map((v) => v[k]).sort((a, b) => a - b)[near.length >> 1];
+      if (Math.hypot(w[0] - mid(0), w[1] - mid(1)) > GLITCH) bad[side].add(i);
+    });
+  }
+  frames.forEach((f, i) => {
+    const r = wristOf(f, "right");
+    const l = wristOf(f, "left");
+    if (!r || !l || Math.hypot(r[0] - l[0], r[1] - l[1]) > TWIN) return;
+    // Keep the hand that stayed nearer to where it was a frame ago.
+    const moved = (side: Side, w: number[]) => {
+      const before = i > 0 ? wristOf(frames[i - 1], side) : undefined;
+      return before ? Math.hypot(w[0] - before[0], w[1] - before[1]) : Infinity;
+    };
+    bad[moved("right", r) > moved("left", l) ? "right" : "left"].add(i);
+  });
+  return frames.map((f, i) => (bad.left.has(i) || bad.right.has(i)
+    ? { ...f, left: bad.left.has(i) ? null : f.left, right: bad.right.has(i) ? null : f.right }
+    : f));
+}
 
 const PATH_COLOUR = "#1b2257"; // indigo: stands out on the pink shirt and the turquoise stage
 const PATH_SEGMENTS = 120;
 const PATH_SIDES = 8;
+
+/**
+ * How much of a recorded head turn the avatar copies. Signers glance at their
+ * phone or lyrics while filming; copied in full, the avatar looks away from the
+ * learner. The eyes then find the viewer (see Signer.lookAt).
+ */
+const HEAD_KEEP = 0.6;
 
 function headTurn(head: SignFrame["head"]): THREE.Quaternion | null {
   if (!head) return null;
@@ -60,6 +116,8 @@ function handPose(row: number[]) {
   };
 }
 
+type Ends = Record<"first" | "last" | "readyFirst" | "readyLast", THREE.Quaternion[]>;
+
 /** One sign, ready to play. */
 interface Clip {
   sign: SignData;
@@ -76,6 +134,8 @@ interface Clip {
   readyLast: THREE.Quaternion[];
   path: THREE.Group;
   drawn: THREE.Mesh | null;
+  /** In a two-handed sign, the other hand's track and its arm at the ends. */
+  other: (Ends & { side: Side; hand: Track }) | null;
 }
 
 interface Part {
@@ -191,12 +251,12 @@ export class SignStage {
     this.showLoop(0, 1);
   }
 
-  private prepare(sign: SignData): Clip | null {
-    const [start, end] = sign.tracked;
+  /** Pose a hand's recorded frames and smooth them into a track. */
+  private track(sign: SignData, start: number, end: number): Track | null {
     const posed = poseSign(sign, this.surface).filter((p) => p.t >= start && p.t <= end);
     if (posed.length === 0) return null;
     // Tracking jitters from frame to frame, so every track is smoothed first.
-    const hand = smooth({
+    return smooth({
       t: posed.map((p) => p.t),
       rows: posed.map((p) => [
         ...p.position.toArray(),
@@ -204,6 +264,26 @@ export class SignStage {
         ...(p.elbow ? p.elbow.toArray() : [NaN, NaN, NaN]),
       ]),
     }, 1.2);
+  }
+
+  /** The arm at the first and last moment of a track, and the same partly lowered. */
+  private ends(side: Side, hand: Track, start: number, end: number): Ends {
+    this.signer.reach(side, handPose(sample(hand, start)));
+    const first = this.signer.armPose(side);
+    this.signer.reach(side, handPose(sample(hand, end)));
+    const last = this.signer.armPose(side);
+    this.signer.blendArm(side, this.rest[side], first, READY);
+    const readyFirst = this.signer.armPose(side);
+    this.signer.blendArm(side, this.rest[side], last, READY);
+    const readyLast = this.signer.armPose(side);
+    this.signer.blendArm(side, this.rest[side], this.rest[side], 0);
+    return { first, last, readyFirst, readyLast };
+  }
+
+  private prepare(sign: SignData): Clip | null {
+    const [start, end] = sign.tracked;
+    const hand = this.track(sign, start, end);
+    if (!hand) return null;
 
     // Head turns are measured from the clip's middle pose, which removes the
     // tilt caused by holding a phone low.
@@ -215,29 +295,42 @@ export class SignStage {
     let previous = new THREE.Quaternion();
     const headRows = turns.map(({ q }) => {
       q.multiply(undo);
+      q.copy(new THREE.Quaternion().slerp(q, HEAD_KEEP));
       if (q.dot(previous) < 0) q.set(-q.x, -q.y, -q.z, -q.w); // the same turn, written nearer the last
       previous = q;
       return q.toArray() as number[];
     });
     const faces = sign.frames.filter((f) => f.face);
 
-    const clip: Clip = {
+    // A two-handed sign carries the other hand in each frame.
+    const otherSide: Side = sign.hand === "right" ? "left" : "right";
+    const otherHand = sign.frames.some((f) => f.other)
+      ? this.track({ ...sign, hand: otherSide, frames: sign.frames.map((f) => ({ ...f, hand: f.other ?? null })) }, start, end)
+      : null;
+
+    return {
       sign, start, end, hand,
       head: turns.length === 0 ? null : smooth({ t: turns.map((x) => x.t), rows: headRows }, 2),
       face: faces.length === 0 ? null
         : smooth({ t: faces.map((f) => f.t), rows: faces.map((f) => f.face!) }, 2),
-      first: [], last: [], readyFirst: [], readyLast: [], path: new THREE.Group(), drawn: null,
+      ...this.ends(sign.hand, hand, start, end),
+      path: new THREE.Group(), drawn: null,
+      other: otherHand ? { side: otherSide, hand: otherHand, ...this.ends(otherSide, otherHand, start, end) } : null,
     };
-    this.signer.reach(sign.hand, handPose(sample(hand, start)));
-    clip.first = this.signer.armPose(sign.hand);
-    this.signer.reach(sign.hand, handPose(sample(hand, end)));
-    clip.last = this.signer.armPose(sign.hand);
-    this.signer.blendArm(sign.hand, this.rest[sign.hand], clip.first, READY);
-    clip.readyFirst = this.signer.armPose(sign.hand);
-    this.signer.blendArm(sign.hand, this.rest[sign.hand], clip.last, READY);
-    clip.readyLast = this.signer.armPose(sign.hand);
-    this.signer.blendArm(sign.hand, this.rest[sign.hand], this.rest[sign.hand], 0);
-    return clip;
+  }
+
+  /** Where `side`'s arm is at one end of a clip: signing, or resting if the clip doesn't use it. */
+  private armAt(clip: Clip, side: Side, end: keyof Ends) {
+    if (clip.sign.hand === side) return clip[end];
+    if (clip.other?.side === side) return clip.other[end];
+    return this.rest[side];
+  }
+
+  /** Both arms part way from the end of one clip to the start of the next. */
+  private blendBoth(from: Clip, fromEnd: keyof Ends, to: Clip, toEnd: keyof Ends, k: number) {
+    for (const side of ["right", "left"] as Side[]) {
+      this.signer.blendArm(side, this.armAt(from, side, fromEnd), this.armAt(to, side, toEnd), k);
+    }
   }
 
   /** The parts of one loop, in order, with how long each lasts at this speed. */
@@ -318,17 +411,10 @@ export class SignStage {
   private drift(i: number, k: number) {
     const from = this.clips[i];
     const to = this.clips[i + 1];
-    const a = from.sign.hand;
-    const b = to.sign.hand;
     this.current = i;
     const life = this.life();
     this.signer.breathe(life.breath);
-    if (a === b) {
-      this.signer.blendArm(a, from.readyLast, to.readyFirst, k);
-    } else {
-      this.signer.blendArm(a, from.readyLast, this.rest[a], k);
-      this.signer.blendArm(b, this.rest[b], to.readyFirst, k);
-    }
+    this.blendBoth(from, "readyLast", to, "readyFirst", k);
     const rest = new THREE.Quaternion();
     const h0 = rest.clone().slerp(this.headAt(from, from.end), READY);
     const h1 = rest.clone().slerp(this.headAt(to, to.start), READY);
@@ -350,9 +436,10 @@ export class SignStage {
     this.rest = { right: this.signer.armPose("right"), left: this.signer.armPose("left") };
     // Any signs already set stay, for the part of the song the performance doesn't cover.
     const parts: Record<Side, { t0: number; t1: number; hand: Track }[]> = { left: [], right: [] };
+    const frames = withoutGlitches(p.frames);
     for (const side of ["left", "right"] as Side[]) {
       // Short losses (under a quarter of a second) stay inside one stretch.
-      let run: typeof p.frames = [];
+      let run: Frames = [];
       let lastSeen = -Infinity;
       const close = () => {
         const seen = run.filter((f) => f[side]);
@@ -370,13 +457,13 @@ export class SignStage {
                 ...x.joints.flatMap((v) => v.toArray()),
                 ...(x.elbow ? x.elbow.toArray() : [NaN, NaN, NaN]),
               ]),
-            }, 1.2);
+            }, 1.6);
             parts[side].push({ t0: posed[0].t, t1: posed[posed.length - 1].t, hand });
           }
         }
         run = [];
       };
-      for (const f of p.frames) {
+      for (const f of frames) {
         if (f[side]) {
           if (f.t - lastSeen > PART_GAP) close();
           lastSeen = f.t;
@@ -393,6 +480,7 @@ export class SignStage {
     let previous = new THREE.Quaternion();
     const headRows = turns.map(({ q }) => {
       q.multiply(undo);
+      q.copy(new THREE.Quaternion().slerp(q, HEAD_KEEP));
       if (q.dot(previous) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
       previous = q;
       return q.toArray() as number[];
@@ -494,6 +582,11 @@ export class SignStage {
     this.restOther(side);
     this.signer.reach(side, handPose(sample(clip.hand, time)));
     if (weight < 1) this.signer.blendArm(side, this.rest[side], this.signer.armPose(side), weight);
+    if (clip.other) {
+      const o = clip.other.side;
+      this.signer.reach(o, handPose(sample(clip.other.hand, time)));
+      if (weight < 1) this.signer.blendArm(o, this.rest[o], this.signer.armPose(o), weight);
+    }
     this.signer.turnHead(new THREE.Quaternion().slerp(this.headAt(clip, time), weight).multiply(life.sway));
     this.signer.setFace(clip.sign.faceShapes, this.faceAt(clip, time).map((v) => v * weight), life.blink);
     this.drawPath(index, (time - clip.start) / Math.max(1e-6, clip.end - clip.start));
@@ -504,18 +597,11 @@ export class SignStage {
   private move(index: number, k: number) {
     const from = this.clips[index - 1];
     const to = this.clips[index];
-    const a = from.sign.hand;
-    const b = to.sign.hand;
     this.current = index;
     const life = this.life();
     this.signer.breathe(life.breath);
-    if (a === b) {
-      this.signer.blendArm(a, from.last, to.first, k);
-    } else {
-      // A different hand: one lowers while the other rises.
-      this.signer.blendArm(a, from.last, this.rest[a], k);
-      this.signer.blendArm(b, this.rest[b], to.first, k);
-    }
+    // A hand the next sign doesn't use lowers while the other rises.
+    this.blendBoth(from, "last", to, "first", k);
     this.signer.turnHead(this.headAt(from, from.end).slerp(this.headAt(to, to.start), k).multiply(life.sway));
     const f0 = this.faceAt(from, from.end);
     const f1 = this.faceAt(to, to.start);
@@ -616,7 +702,9 @@ export class SignStage {
     const focus = view === "hand" ? this.handFocus() : TARGET.clone();
     const d = this.distance() * { front: 1, side: 1, mine: 0.85, hand: 0.36 }[view];
     const angle = { front: 0, side: left ? 0.95 : -0.95, mine: Math.PI, hand: left ? 0.3 : -0.3 }[view];
-    const lift = { front: 0.12, side: 0.12, mine: 1.1, hand: 0.15 }[view];
+    // Front and side sit level with the eyes, a touch above, the way a person
+    // across a table sees you; from lower down she seemed to tower over the learner.
+    const lift = { front: 1, side: 1, mine: 1.1, hand: 0.15 }[view];
     const to = new THREE.Vector3(
       focus.x + Math.sin(angle) * d, focus.y + lift, focus.z + Math.cos(angle) * d);
     // "My view" looks over the signer's shoulder, as if the arm were the
@@ -670,9 +758,11 @@ export class SignStage {
   }
 
   private distance() {
-    // Fit the signing space in both tall and wide screens.
+    // Fit the signing space in both tall and wide screens: from the top of the
+    // head down to the waist, where some signs are made, and a hand held out
+    // past either shoulder, which on a narrow phone screen is the edge that matters.
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    return Math.max(1.5 / half, 1.2 / (half * this.camera.aspect));
+    return Math.max(1.9 / half, 1.8 / (half * this.camera.aspect));
   }
 
   private fly(now: number) {
@@ -709,6 +799,12 @@ export class SignStage {
   }
 
   render() {
+    // Eye contact: the eyes find the camera after every pose change.
+    if (this.signer && this.surface) {
+      this.signer.keepOut("right", this.surface);
+      this.signer.keepOut("left", this.surface);
+    }
+    this.signer?.lookAt(this.camera.position);
     this.renderer.render(this.scene, this.camera);
     this.dirty = false;
   }

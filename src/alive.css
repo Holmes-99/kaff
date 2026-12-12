@@ -1,0 +1,214 @@
+/* Alive: how controls answer a hover, a press or a result.
+   Loaded after styles.css. Everything here stops for reduced motion (end of file). */
+
+:root {
+  /* Springs: a damped spring sampled into linear(). Bouncy overshoots about 12%, soft about 3%. */
+  --spring-bouncy: linear(0, 0.044, 0.155, 0.303, 0.466, 0.626, 0.77, 0.891, 0.985, 1.054, 1.097, 1.12, 1.126, 1.12, 1.106, 1.087, 1.066, 1.046, 1.028, 1.013, 1.001, 0.993, 0.987, 0.985, 0.984, 0.985, 0.987, 0.989, 0.992, 0.994, 0.997, 0.998, 1, 1.001, 1.002, 1.002, 1);
+  --spring-soft: linear(0, 0.024, 0.086, 0.171, 0.269, 0.372, 0.473, 0.568, 0.655, 0.732, 0.798, 0.854, 0.901, 0.938, 0.967, 0.989, 1.005, 1.016, 1.023, 1.027, 1.028, 1.028, 1.027, 1.024, 1.022, 1.019, 1.016, 1.013, 1.011, 1.008, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1);
+}
+
+/* ---------------------------------------------------------------- clay press */
+
+/* Controls that lift on hover and sink on press. Release springs them back. */
+.primary, .say, .choices button, .tile, .sign-grid button, .song-chips button, .stone, .song-card {
+  transition: background-color 140ms ease, box-shadow 160ms var(--ease-out), translate 380ms var(--spring-bouncy), scale 380ms var(--spring-bouncy), transform 380ms var(--spring-bouncy);
+}
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled), .say:hover, .choices button:hover:not(:disabled), .tile:hover:not(:disabled),
+  .sign-grid button:hover, .song-chips button:hover, .stone:hover:not(:disabled) {
+    scale: 1.04;
+    translate: 0 -2px;
+  }
+}
+.primary:focus-visible:not(:disabled), .say:focus-visible, .choices button:focus-visible:not(:disabled), .tile:focus-visible:not(:disabled),
+.sign-grid button:focus-visible, .song-chips button:focus-visible, .stone:focus-visible {
+  scale: 1.04;
+  translate: 0 -2px;
+}
+/* Pressing sinks into the clay: the lift goes, the shadow goes inside. Fast in, springy out. */
+.primary:active:not(:disabled), .say:active, .choices button:active:not(:disabled), .tile:active:not(:disabled),
+.sign-grid button:active, .song-chips button:active, .stone:active:not(:disabled) {
+  scale: 0.96;
+  translate: 0 2px;
+  box-shadow: var(--clay-pressed);
+  transition-duration: 140ms, 80ms, 80ms, 80ms, 80ms;
+}
+.primary:active, .say:active, .choices button:active, .tile:active, .sign-grid button:active, .song-chips button:active, .stone:active { transform: none; }
+
+/* ---------------------------------------------------------------- logo */
+
+.brand { display: inline-flex; align-items: baseline; }
+.brand-latin { display: inline-flex; }
+.brand-latin span, .brand-ar { display: inline-block; }
+.brand span.brand-ar { margin-inline-start: 0.35rem; color: var(--fuchsia-light); transform-origin: 50% 80%; }
+.brand span.brand-latin, .brand-latin span { margin: 0; color: inherit; }
+@keyframes letter-wave { 0%, 100% { translate: 0 0; } 35% { translate: 0 -0.35em; } 60% { translate: 0 0.06em; } }
+@keyframes ar-wobble { 0%, 100% { rotate: 0deg; scale: 1; } 30% { rotate: -12deg; scale: 1.15; } 60% { rotate: 8deg; } 80% { rotate: -3deg; } }
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover .brand-latin span { animation: letter-wave 560ms var(--ease-out) calc(var(--i) * 70ms) both; }
+  .brand:hover .brand-ar { animation: ar-wobble 700ms var(--ease-out) 260ms both; }
+}
+.brand.waving .brand-latin span { animation: letter-wave 560ms var(--ease-out) calc(var(--i) * 70ms) both; }
+.brand.waving .brand-ar { animation: ar-wobble 700ms var(--ease-out) 260ms both; }
+
+/* ---------------------------------------------------------------- menu */
+
+/* One pill slides under the current page; alive.ts moves it. */
+.bar nav { position: relative; }
+.bar nav a { position: relative; z-index: 1; transition: color 200ms ease; }
+.bar nav a[aria-current="page"] { background: transparent; box-shadow: none; }
+.nav-pill {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--cotton);
+  box-shadow: var(--clay-cotton);
+  opacity: 0;
+  pointer-events: none;
+  transition: translate 520ms var(--spring-bouncy), inline-size 520ms var(--spring-bouncy), opacity 160ms ease;
+}
+/* Hover sews a stitched thread under the link. */
+.bar nav a::after {
+  content: "";
+  position: absolute;
+  inset-inline: 1rem;
+  inset-block-end: 0.5rem;
+  border-block-end: 2px dashed var(--fuchsia-light);
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 320ms var(--ease-out);
+}
+.bar nav a[aria-current="page"]::after { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .bar nav a:hover:not([aria-current]) { background: transparent; }
+  .bar nav a:hover::after { scale: 1 1; }
+}
+.bar nav a:focus-visible::after { scale: 1 1; }
+@media (forced-colors: active) { .nav-pill { display: none; } }
+
+/* ---------------------------------------------------------------- main button */
+
+/* It leans toward the cursor (alive.ts sets --mag-x/y) and a sheen sweeps over it. */
+.primary { position: relative; overflow: hidden; isolation: isolate; }
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) { transform: translate(var(--mag-x, 0px), var(--mag-y, 0px)); }
+}
+.primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%);
+  translate: -110% 0;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled)::after { translate: 110% 0; transition: translate 750ms var(--ease-out); }
+}
+/* Continue pulses once when it comes alive. */
+@keyframes pulse {
+  0% { scale: 1; box-shadow: var(--clay-fuchsia), 0 0 0 0 rgb(255 111 174 / 0.55); }
+  40% { scale: 1.05; }
+  100% { scale: 1; box-shadow: var(--clay-fuchsia), 0 0 0 16px rgb(255 111 174 / 0); }
+}
+.primary.pulse { animation: pulse 620ms var(--spring-bouncy); }
+
+/* ---------------------------------------------------------------- results */
+
+/* Right pops, wrong shakes its head. The ✓ and ✗ marks stay, so colour isn't alone. */
+@keyframes pop { 0% { scale: 1; } 35% { scale: 1.08; } 100% { scale: 1; } }
+@keyframes shake { 0%, 100% { translate: 0 0; } 20% { translate: -7px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 2px 0; } }
+.choices [data-state="right"], .tile[data-state="right"] { animation: pop 520ms var(--spring-bouncy); }
+.choices [data-state="wrong"], .tile[data-state="wrong"] { animation: shake 420ms ease-out; }
+.answer[data-state] { animation: pop 420ms var(--spring-soft); }
+
+/* Threads that fly out of a right answer (alive.ts makes them). */
+.burst { position: fixed; z-index: 60; inline-size: 0; block-size: 0; pointer-events: none; }
+.burst i {
+  position: absolute;
+  inline-size: 3px;
+  block-size: 14px;
+  margin: -7px 0 0 -1.5px;
+  border-radius: 2px;
+  rotate: var(--rot);
+  animation: thread-fly 760ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+@keyframes thread-fly {
+  0% { translate: 0 0; opacity: 1; scale: 0.4; }
+  70% { opacity: 1; }
+  100% { translate: var(--dx) var(--dy); opacity: 0; scale: 1; }
+}
+
+/* ---------------------------------------------------------------- lesson stones */
+
+/* Hover gives a stone a little wiggle; the next lesson glows as if breathing. */
+@keyframes wiggle { 0%, 100% { rotate: 0deg; } 30% { rotate: -1.2deg; } 65% { rotate: 1deg; } }
+@media (hover: hover) and (pointer: fine) {
+  .stone:hover:not(:disabled) { animation: wiggle 420ms ease-in-out; }
+}
+@keyframes breathe {
+  0%, 100% { box-shadow: var(--clay-fuchsia), 0 0 0 0 rgb(255 111 174 / 0); }
+  50% { box-shadow: var(--clay-fuchsia), 0 0 0 8px rgb(255 111 174 / 0.22); }
+}
+[data-state="current"] .stone { animation: breathe 2.8s ease-in-out infinite; }
+[data-state="current"] .stone:active { animation: none; }
+/* A lesson just finished lands on the path. */
+@keyframes landed { 0% { scale: 0.7; } 55% { scale: 1.06; } 100% { scale: 1; } }
+.stone.landed { animation: landed 640ms var(--spring-bouncy); }
+.stone.landed .mark { animation: pop 640ms var(--spring-bouncy) 120ms; }
+
+/* ---------------------------------------------------------------- songs and practice */
+
+/* Song cards tilt in 3D toward the cursor (alive.ts sets --tilt-x/y). */
+.song-card { transform: perspective(700px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); }
+@media (hover: hover) and (pointer: fine) {
+  .song-card:hover { transform: perspective(700px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)) translateY(-3px); transition-duration: 140ms, 160ms, 380ms, 380ms, 120ms; }
+}
+.song-card:active { transform: perspective(700px) scale(0.98); }
+
+/* Sign buttons: a ripple spreads from the press. */
+.sign-grid button { position: relative; overflow: hidden; }
+.ripple {
+  position: absolute;
+  inline-size: 8px;
+  block-size: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.45);
+  pointer-events: none;
+  animation: ripple 620ms ease-out forwards;
+}
+@keyframes ripple { to { scale: 40; opacity: 0; } }
+
+/* The lesson progress bar grows with a bounce. */
+.progress span { transition: inline-size 640ms var(--spring-bouncy); }
+
+/* ---------------------------------------------------------------- page changes */
+
+/* App.tsx runs each page change as a view transition: a quick fade and rise. */
+::view-transition-old(root) { animation: 180ms ease-in both page-out; }
+::view-transition-new(root) { animation: 320ms var(--ease-out) both page-in; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; translate: 0 10px; } }
+/* Going home from the logo wipes the new page open in a circle from the logo. */
+html.vt-wipe::view-transition-old(root) { animation: none; }
+html.vt-wipe::view-transition-new(root) { animation: 620ms cubic-bezier(0.65, 0, 0.35, 1) both wipe-in; }
+@keyframes wipe-in {
+  from { clip-path: circle(0 at var(--wipe-x, 0) var(--wipe-y, 0)); }
+  to { clip-path: circle(150vmax at var(--wipe-x, 0) var(--wipe-y, 0)); }
+}
+/* A pressed stone grows into the lesson. */
+.lesson { view-transition-name: lesson-open; }
+::view-transition-group(lesson-open) { animation-duration: 460ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-old(lesson-open), ::view-transition-new(lesson-open) { height: 100%; object-fit: cover; }
+
+/* ---------------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .brand *, .primary, .choices *, .tile, .answer, .burst, .stone, .ripple { animation: none !important; }
+  .primary:hover { transform: none !important; }
+  .primary::after { display: none; }
+  .primary, .say, .choices button, .tile, .sign-grid button, .song-chips button, .stone, .song-card, .bar nav a { scale: none !important; translate: none !important; }
+}

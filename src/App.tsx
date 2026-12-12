@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { currentLesson, LESSONS, readDone, saveDone, unlockedPhrases, unlockedSigns } from "./course";
 import { Guide } from "./Guide";
 import { Home } from "./Home";
@@ -32,7 +33,12 @@ export function App() {
   const [done, setDone] = useState<string[]>(readDone);
 
   useEffect(() => {
-    const onHash = () => setRoute(readRoute());
+    // Pages morph into each other where the browser can, instead of cutting.
+    const onHash = () => {
+      const show = () => setRoute(readRoute());
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return show();
+      document.startViewTransition(() => flushSync(show));
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -76,12 +82,16 @@ export function App() {
           main?.focus();
         }}>Skip to content</a>
         <header className="bar">
-          <a className="brand" href="#/">Kaff <span lang="ar" dir="rtl">كفّ</span></a>
+          <a className="brand" href="#/" aria-label="Kaff, كفّ, home">
+            <span className="brand-latin" aria-hidden="true">{[..."Kaff"].map((c, i) => <span key={i} style={{ "--i": i } as React.CSSProperties}>{c}</span>)}</span>
+            <span className="brand-ar" lang="ar" dir="rtl" aria-hidden="true">كفّ</span>
+          </a>
           <nav aria-label="Main">
             <a href="#/" aria-current={route.page === "home" ? "page" : undefined}>Home</a>
             <a href="#/learn" aria-current={route.page === "path" ? "page" : undefined}>Lessons</a>
             <a href="#/songs" aria-current={route.page === "songs" ? "page" : undefined}>Songs</a>
             <a href="#/practice" aria-current={route.page === "practice" ? "page" : undefined}>Practice</a>
+            <span className="nav-pill" aria-hidden="true"></span>
           </nav>
         </header>
       </>)}

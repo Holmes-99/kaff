@@ -88,9 +88,64 @@
 .bar nav a:focus-visible::after { scale: 1 1; }
 @media (forced-colors: active) { .nav-pill { display: none; } }
 
+/* ---------------------------------------------------------------- main button */
+
+/* It leans toward the cursor (alive.ts sets --mag-x/y) and a sheen sweeps over it. */
+.primary { position: relative; overflow: hidden; isolation: isolate; }
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled) { transform: translate(var(--mag-x, 0px), var(--mag-y, 0px)); }
+}
+.primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.28) 50%, transparent 65%);
+  translate: -110% 0;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled)::after { translate: 110% 0; transition: translate 750ms var(--ease-out); }
+}
+/* Continue pulses once when it comes alive. */
+@keyframes pulse {
+  0% { scale: 1; box-shadow: var(--clay-fuchsia), 0 0 0 0 rgb(255 111 174 / 0.55); }
+  40% { scale: 1.05; }
+  100% { scale: 1; box-shadow: var(--clay-fuchsia), 0 0 0 16px rgb(255 111 174 / 0); }
+}
+.primary.pulse { animation: pulse 620ms var(--spring-bouncy); }
+
+/* ---------------------------------------------------------------- results */
+
+/* Right pops, wrong shakes its head. The ✓ and ✗ marks stay, so colour isn't alone. */
+@keyframes pop { 0% { scale: 1; } 35% { scale: 1.08; } 100% { scale: 1; } }
+@keyframes shake { 0%, 100% { translate: 0 0; } 20% { translate: -7px 0; } 40% { translate: 6px 0; } 60% { translate: -4px 0; } 80% { translate: 2px 0; } }
+.choices [data-state="right"], .tile[data-state="right"] { animation: pop 520ms var(--spring-bouncy); }
+.choices [data-state="wrong"], .tile[data-state="wrong"] { animation: shake 420ms ease-out; }
+.answer[data-state] { animation: pop 420ms var(--spring-soft); }
+
+/* Threads that fly out of a right answer (alive.ts makes them). */
+.burst { position: fixed; z-index: 60; inline-size: 0; block-size: 0; pointer-events: none; }
+.burst i {
+  position: absolute;
+  inline-size: 3px;
+  block-size: 14px;
+  margin: -7px 0 0 -1.5px;
+  border-radius: 2px;
+  rotate: var(--rot);
+  animation: thread-fly 760ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+@keyframes thread-fly {
+  0% { translate: 0 0; opacity: 1; scale: 0.4; }
+  70% { opacity: 1; }
+  100% { translate: var(--dx) var(--dy); opacity: 0; scale: 1; }
+}
+
 /* ---------------------------------------------------------------- reduced motion */
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; }
+  .brand *, .primary, .choices *, .tile, .answer, .burst, .stone, .ripple { animation: none !important; }
+  .primary:hover { transform: none !important; }
+  .primary::after { display: none; }
   .primary, .say, .choices button, .tile, .sign-grid button, .song-chips button, .stone, .song-card, .bar nav a { scale: none !important; translate: none !important; }
 }

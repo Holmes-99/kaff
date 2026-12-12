@@ -185,6 +185,25 @@
 /* The lesson progress bar grows with a bounce. */
 .progress span { transition: inline-size 640ms var(--spring-bouncy); }
 
+/* ---------------------------------------------------------------- page changes */
+
+/* App.tsx runs each page change as a view transition: a quick fade and rise. */
+::view-transition-old(root) { animation: 180ms ease-in both page-out; }
+::view-transition-new(root) { animation: 320ms var(--ease-out) both page-in; }
+@keyframes page-out { to { opacity: 0; } }
+@keyframes page-in { from { opacity: 0; translate: 0 10px; } }
+/* Going home from the logo wipes the new page open in a circle from the logo. */
+html.vt-wipe::view-transition-old(root) { animation: none; }
+html.vt-wipe::view-transition-new(root) { animation: 620ms cubic-bezier(0.65, 0, 0.35, 1) both wipe-in; }
+@keyframes wipe-in {
+  from { clip-path: circle(0 at var(--wipe-x, 0) var(--wipe-y, 0)); }
+  to { clip-path: circle(150vmax at var(--wipe-x, 0) var(--wipe-y, 0)); }
+}
+/* A pressed stone grows into the lesson. */
+.lesson { view-transition-name: lesson-open; }
+::view-transition-group(lesson-open) { animation-duration: 460ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+::view-transition-old(lesson-open), ::view-transition-new(lesson-open) { height: 100%; object-fit: cover; }
+
 /* ---------------------------------------------------------------- reduced motion */
 
 @media (prefers-reduced-motion: reduce) {

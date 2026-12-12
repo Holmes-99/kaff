@@ -1,0 +1,43 @@
+/* Alive: how controls answer a hover, a press or a result.
+   Loaded after styles.css. Everything here stops for reduced motion (end of file). */
+
+:root {
+  /* Springs: a damped spring sampled into linear(). Bouncy overshoots about 12%, soft about 3%. */
+  --spring-bouncy: linear(0, 0.044, 0.155, 0.303, 0.466, 0.626, 0.77, 0.891, 0.985, 1.054, 1.097, 1.12, 1.126, 1.12, 1.106, 1.087, 1.066, 1.046, 1.028, 1.013, 1.001, 0.993, 0.987, 0.985, 0.984, 0.985, 0.987, 0.989, 0.992, 0.994, 0.997, 0.998, 1, 1.001, 1.002, 1.002, 1);
+  --spring-soft: linear(0, 0.024, 0.086, 0.171, 0.269, 0.372, 0.473, 0.568, 0.655, 0.732, 0.798, 0.854, 0.901, 0.938, 0.967, 0.989, 1.005, 1.016, 1.023, 1.027, 1.028, 1.028, 1.027, 1.024, 1.022, 1.019, 1.016, 1.013, 1.011, 1.008, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1);
+}
+
+/* ---------------------------------------------------------------- clay press */
+
+/* Controls that lift on hover and sink on press. Release springs them back. */
+.primary, .say, .choices button, .tile, .sign-grid button, .song-chips button, .stone, .song-card {
+  transition: background-color 140ms ease, box-shadow 160ms var(--ease-out), translate 380ms var(--spring-bouncy), scale 380ms var(--spring-bouncy), transform 380ms var(--spring-bouncy);
+}
+@media (hover: hover) and (pointer: fine) {
+  .primary:hover:not(:disabled), .say:hover, .choices button:hover:not(:disabled), .tile:hover:not(:disabled),
+  .sign-grid button:hover, .song-chips button:hover, .stone:hover:not(:disabled) {
+    scale: 1.04;
+    translate: 0 -2px;
+  }
+}
+.primary:focus-visible:not(:disabled), .say:focus-visible, .choices button:focus-visible:not(:disabled), .tile:focus-visible:not(:disabled),
+.sign-grid button:focus-visible, .song-chips button:focus-visible, .stone:focus-visible {
+  scale: 1.04;
+  translate: 0 -2px;
+}
+/* Pressing sinks into the clay: the lift goes, the shadow goes inside. Fast in, springy out. */
+.primary:active:not(:disabled), .say:active, .choices button:active:not(:disabled), .tile:active:not(:disabled),
+.sign-grid button:active, .song-chips button:active, .stone:active:not(:disabled) {
+  scale: 0.96;
+  translate: 0 2px;
+  box-shadow: var(--clay-pressed);
+  transition-duration: 140ms, 80ms, 80ms, 80ms, 80ms;
+}
+.primary:active, .say:active, .choices button:active, .tile:active, .sign-grid button:active, .song-chips button:active, .stone:active { transform: none; }
+
+/* ---------------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; }
+  .primary, .say, .choices button, .tile, .sign-grid button, .song-chips button, .stone, .song-card, .bar nav a { scale: none !important; translate: none !important; }
+}

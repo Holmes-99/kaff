@@ -118,6 +118,16 @@ function logo() {
   });
 }
 
+/** A pressed lesson stone grows into the lesson (the page transition morphs it). */
+function stoneZoom() {
+  document.addEventListener("click", (e) => {
+    const stone = (e.target as Element).closest<HTMLElement>(".stone:not(:disabled)");
+    if (!stone) return;
+    stone.style.viewTransitionName = "lesson-open";
+    setTimeout(() => { stone.style.viewTransitionName = ""; }, 1000);
+  }, true);
+}
+
 /** Finishing a lesson remembers it, so its stone lands on the path with a bounce. */
 function landing() {
   document.addEventListener("click", (e) => {
@@ -186,6 +196,7 @@ export function installAlive() {
   watch();
   logo();
   landing();
+  stoneZoom();
   ripple();
   if (finePointer()) { magnetic(); tilt(); }
 }

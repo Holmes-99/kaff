@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { currentLesson, LESSONS, readDone, saveDone, unlockedPhrases, unlockedSigns } from "./course";
 import { Guide } from "./Guide";
 import { Home } from "./Home";
@@ -32,7 +33,12 @@ export function App() {
   const [done, setDone] = useState<string[]>(readDone);
 
   useEffect(() => {
-    const onHash = () => setRoute(readRoute());
+    // Pages morph into each other where the browser can, instead of cutting.
+    const onHash = () => {
+      const show = () => setRoute(readRoute());
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return show();
+      document.startViewTransition(() => flushSync(show));
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);

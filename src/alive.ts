@@ -71,6 +71,12 @@ function watch() {
         pill = true;
         for (const n of c.addedNodes) {
           if (!(n instanceof HTMLElement)) continue;
+          const landed = sessionStorage.getItem("kaff.landed");
+          const stone = landed ? (n.matches(".stones") ? n : n.querySelector(".stones"))?.querySelector(`[data-id="${CSS.escape(landed)}"] .stone`) : null;
+          if (stone) {
+            sessionStorage.removeItem("kaff.landed");
+            setTimeout(() => { replay(stone, "landed"); burst(stone.querySelector(".mark") ?? stone, 12, 50); }, 350);
+          }
           const done = n.matches(".lesson-done") ? n : n.querySelector(".lesson-done");
           if (done) {
             buzz([30, 60, 40]);
@@ -112,6 +118,50 @@ function logo() {
   });
 }
 
+/** Finishing a lesson remembers it, so its stone lands on the path with a bounce. */
+function landing() {
+  document.addEventListener("click", (e) => {
+    if (!(e.target as Element).closest(".lesson-done .primary")) return;
+    const [page, id] = location.hash.replace(/^#\/?/, "").split("/");
+    if (page === "lesson" && id) sessionStorage.setItem("kaff.landed", id);
+  }, true);
+}
+
+/** Song cards tilt toward the cursor, like a card held in the hand. */
+function tilt() {
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || calm()) return;
+    const card = (e.target as Element).closest<HTMLElement>(".song-card");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--tilt-x", `${(0.5 - (e.clientY - r.top) / r.height) * 8}deg`);
+    card.style.setProperty("--tilt-y", `${((e.clientX - r.left) / r.width - 0.5) * 10}deg`);
+  });
+  document.addEventListener("pointerout", (e) => {
+    const card = (e.target as Element).closest<HTMLElement>(".song-card");
+    if (card && !card.contains(e.relatedTarget as Node)) {
+      card.style.removeProperty("--tilt-x");
+      card.style.removeProperty("--tilt-y");
+    }
+  });
+}
+
+/** A ripple spreads from where a sign button was pressed. */
+function ripple() {
+  document.addEventListener("pointerdown", (e) => {
+    const b = (e.target as Element).closest<HTMLElement>(".sign-grid button");
+    if (!b || calm()) return;
+    const r = b.getBoundingClientRect();
+    const dot = document.createElement("span");
+    dot.className = "ripple";
+    dot.setAttribute("aria-hidden", "true");
+    dot.style.left = `${e.clientX - r.left}px`;
+    dot.style.top = `${e.clientY - r.top}px`;
+    b.append(dot);
+    setTimeout(() => dot.remove(), 650);
+  });
+}
+
 /** The main button leans a little toward the cursor. */
 function magnetic() {
   document.addEventListener("pointermove", (e) => {
@@ -135,5 +185,7 @@ function magnetic() {
 export function installAlive() {
   watch();
   logo();
-  if (finePointer()) magnetic();
+  landing();
+  ripple();
+  if (finePointer()) { magnetic(); tilt(); }
 }

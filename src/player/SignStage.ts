@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { restyle } from "./restyle";
 import { poseSign, type BodySurface } from "./handPose";
 import { ease, sample, smooth, type Track } from "./motion";
 import { Signer } from "./signer";
@@ -225,6 +226,7 @@ export class SignStage {
 
   async load(url: string): Promise<void> {
     const { scene: model } = await new GLTFLoader().loadAsync(url);
+    restyle(model);
     this.signer = new Signer(model);
     this.scene.add(this.signer.root);
     this.surface = bodySurface(this.signer.meshes);

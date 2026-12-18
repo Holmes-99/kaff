@@ -3,9 +3,8 @@ import { FINGERS, FINGER_NAMES, palmTurn, restJoints, useRestHand, type BodySurf
 import rest from "./hand-rest.json";
 import type { Side } from "./types";
 
-// The signer is a Microsoft Rocketbox avatar (MIT licence) prepared by
-// tools/build_signer.py, or an Avaturn avatar prepared by
-// tools/build_avaturn_signer.py. Both skeletons use 3ds Max Biped names.
+// The signer is a cartoon character built in cartoon.ts. Its skeleton uses
+// 3ds Max Biped names, which also fit models made with tools/build_signer.py.
 
 const v = () => new THREE.Vector3();
 
@@ -23,7 +22,7 @@ const FACE_GAIN: Record<string, number> = {
  */
 const FACE_MAX: Record<string, number> = { jawOpen: 0.35, eyeSquintLeft: 0.4, eyeSquintRight: 0.4 };
 /**
- * Avaturn faces (Sage) open much further for the same value: past these the
+ * Avaturn faces open much further for the same value: past these the
  * lips spread and bare the teeth back to the molars.
  */
 const AVATURN_MAX: Record<string, number> = {
@@ -106,6 +105,8 @@ export class Signer {
   private faceMax = FACE_MAX;
   private chest: Joint | null;
   private morphs: { mesh: THREE.Mesh; index: Map<string, number> }[] = [];
+  /** A face drawn in code (cartoon.ts) instead of shape keys. */
+  private faceRig: ((values: Record<string, number>, blink: number) => void) | null = null;
 
   constructor(model: THREE.Object3D) {
     // Put the avatar in player units: one face height, face centre at the origin.
@@ -113,6 +114,7 @@ export class Signer {
     let own: typeof rest | null = null;
     model.traverse((node) => {
       if (!own && typeof node.userData.kaff === "string") own = JSON.parse(node.userData.kaff);
+      if (typeof node.userData.kaffFace === "function") this.faceRig = node.userData.kaffFace;
     });
     const measured: typeof rest = own ?? rest;
     useRestHand(measured.joints);
@@ -379,16 +381,21 @@ export class Signer {
       const mean = ((values[l] ?? 0) + (values[r] ?? 0)) / 2;
       values[l] = values[r] = pair === "eyeBlink" ? lid(mean) : mean;
     }
+    const against = Math.min(1, Math.max(0, ...names.map((name, i) =>
+      FACE_AGAINST.includes(name) ? (values[i] ?? 0) * (FACE_GAIN[name] ?? 1) * 2 : 0)));
+    const final: Record<string, number> = {};
+    names.forEach((name, i) => {
+      const value = (values[i] ?? 0) * (FACE_GAIN[name] ?? 1) + (FACE_BASE[name] ?? 0) * (1 - against);
+      final[name] = THREE.MathUtils.clamp(value, 0, this.faceMax[name] ?? 1);
+    });
+    this.faceRig?.(final, blink);
     for (const { mesh, index } of this.morphs) {
       const influences = mesh.morphTargetInfluences!;
       influences.fill(0);
-      const against = Math.min(1, Math.max(0, ...names.map((name, i) =>
-        FACE_AGAINST.includes(name) ? (values[i] ?? 0) * (FACE_GAIN[name] ?? 1) * 2 : 0)));
-      names.forEach((name, i) => {
+      for (const [name, value] of Object.entries(final)) {
         const at = index.get(name);
-        const value = (values[i] ?? 0) * (FACE_GAIN[name] ?? 1) + (FACE_BASE[name] ?? 0) * (1 - against);
-        if (at !== undefined) influences[at] = THREE.MathUtils.clamp(value, 0, this.faceMax[name] ?? 1);
-      });
+        if (at !== undefined) influences[at] = value;
+      }
       for (const name of ["eyeBlinkLeft", "eyeBlinkRight"]) {
         const at = index.get(name);
         if (at !== undefined) influences[at] = Math.max(influences[at], blink);

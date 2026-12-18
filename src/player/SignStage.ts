@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
-import { restyle } from "./restyle";
+import { buildCartoon } from "./cartoon";
+import { withExpression } from "./expressions";
 import { poseSign, type BodySurface } from "./handPose";
 import { ease, sample, smooth, steady, type Track } from "./motion";
 import { Signer } from "./signer";
@@ -10,7 +10,9 @@ import type { Performance, Side, SignData, SignFrame } from "./types";
 
 export type ViewName = "front" | "side" | "mine" | "hand";
 
-const TARGET = new THREE.Vector3(0, -0.95, 0.15);
+// The camera looks at the middle of the signing space, from above the head to
+// below the waist, so a hand moving up from low down stays in view.
+const TARGET = new THREE.Vector3(0, -1.4, 0.15);
 
 // One loop: the hand rises from rest, signs, holds the last shape, lowers and
 // pauses. Only the signing part changes with the speed.
@@ -215,7 +217,7 @@ export class SignStage {
     key.shadow.radius = 4;
     key.shadow.bias = -0.0006;
     key.shadow.normalBias = 0.012;
-    Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 1, far: 11 });
+    Object.assign(key.shadow.camera, { left: -4, right: 4, top: 3, bottom: -5, near: 1, far: 14 });
     const rim = new THREE.DirectionalLight("#9fe8ff", 1.5);
     rim.position.set(3.2, 1.8, -2.6);
     // A soft light from the viewer's side, so a hand in the head's shadow stays readable.
@@ -224,9 +226,9 @@ export class SignStage {
     this.scene.add(key, key.target, rim, front);
   }
 
-  async load(url: string): Promise<void> {
-    const { scene: model } = await new GLTFLoader().loadAsync(url);
-    restyle(model);
+  /** Put a signer on the stage: one of the cartoon looks in cartoon.ts. */
+  async load(look: string): Promise<void> {
+    const model = buildCartoon(look);
     this.signer = new Signer(model);
     this.scene.add(this.signer.root);
     this.surface = bodySurface(this.signer.meshes);
@@ -638,7 +640,8 @@ export class SignStage {
   }
 
   private faceAt(clip: Clip, t: number): number[] {
-    return clip.face ? sample(clip.face, t) : [];
+    const recorded = clip.face ? sample(clip.face, t) : [];
+    return withExpression(clip.sign.id, clip.sign.faceShapes, recorded, t, clip.start);
   }
 
   // ---------------------------------------------------------------- path
@@ -764,7 +767,7 @@ export class SignStage {
     // head down to the waist, where some signs are made, and a hand held out
     // past either shoulder, which on a narrow phone screen is the edge that matters.
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    return Math.max(1.9 / half, 1.8 / (half * this.camera.aspect));
+    return Math.max(2.9 / half, 2.6 / (half * this.camera.aspect));
   }
 
   private fly(now: number) {

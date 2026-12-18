@@ -3,25 +3,25 @@ import { useSyncExternalStore } from "react";
 const base = import.meta.env.BASE_URL;
 
 /**
- * A character who can sign. Sage is an Avaturn avatar made from her own videos,
- * with her permission (tools/build_avaturn_signer.py); the others are Microsoft
- * Rocketbox avatars (tools/build_signer.py).
+ * A character who can sign: simple cartoon people built in code
+ * (src/player/cartoon.ts), so the movement is what you look at.
  */
 export interface SignerChoice {
   id: string;
   name: string;
+  /** The look in cartoon.ts. */
   model: string;
   face: string;
 }
 
 const signer = (id: string, name: string): SignerChoice => ({
-  id, name, model: `${base}signers/signer-${id}.glb`, face: `${base}signers/signer-${id}.jpg`,
+  id, name, model: id, face: `${base}signers/${id}.svg`,
 });
 
 export const SIGNERS: SignerChoice[] = [
-  signer("y", "Sage"),
-  signer("e", "Hana"),
-  signer("a", "Lina"),
+  signer("sami", "Sami"),
+  signer("noor", "Noor"),
+  signer("adam", "Adam"),
 ];
 
 const KEY = "kaff.signer";

@@ -60,9 +60,9 @@ function Tagline({ lines }: { lines: string[] }) {
 }
 
 const STEPS = [
-  { title: "Watch", text: "She signs it. Turn her, zoom in or slow her down." },
-  { title: "Check", text: "Is she signing HELLO? Yes or no." },
-  { title: "Test", text: "Pick what she signs. Anything you miss comes back." },
+  { title: "Watch", text: "The signer signs it. Turn them, zoom in or slow them down." },
+  { title: "Check", text: "Is it HELLO? Yes or no." },
+  { title: "Test", text: "Pick what was signed. Anything you miss comes back." },
 ];
 
 const FAQ = [
@@ -89,7 +89,7 @@ export function Home({ done }: { done: string[]; index: SignInfo[] }) {
       <section className="hero">
         <div className="hero-text">
           <h1>Learn American Sign Language<br />one sign at a time</h1>
-          <p className="hero-sub">Short lessons with a 3D signer. Turn her, slow her down, then test yourself.</p>
+          <p className="hero-sub">Short lessons with a 3D signer. Turn them, slow them down, then test yourself.</p>
           <div className="hero-actions">
             <a className="primary cta" href={href}>{cta}</a>
             <span className="quiet">Free. No account.</span>

@@ -287,7 +287,7 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
         <canvas ref={canvasRef} role="img" aria-label={label} data-ready={shown} />
         {!shown && !error && <p className="stage-message" role="status">Loading the signer…</p>}
         {shown && captions && captions.length > 1 && (
-          <ol className="captions" ref={trackRef} aria-label="Words she signs. Choose one to see it again.">
+          <ol className="captions" ref={trackRef} aria-label="The signed words. Choose one to see it again.">
             {captions.map((word, i) => (
               <li key={i}>
                 <button type="button" data-on={i === on && live ? "now" : i <= on ? "past" : "next"}

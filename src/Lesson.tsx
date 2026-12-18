@@ -181,7 +181,7 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
   const heading = {
     meet: `New ${kindOf(step.item)}: ${label(step.item)}`,
     phrase: `New phrase: “${label(step.item)}”`,
-    check: `Is she signing ${label(step.item)}?`,
+    check: `Is this ${label(step.item)}?`,
     order: `Put “${label(step.item)}” in ASL order`,
     quiz: phrase ? "What does this phrase mean?" : kindOf(step.item) === "sign" ? "What does this sign mean?"
       : `Which ${kindOf(step.item)} is this?`,
@@ -216,7 +216,7 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
         {(step.kind === "meet" || step.kind === "phrase") && <Say text={english(step.item)} />}
       </div>
       {step.kind === "meet" && first && (
-        <p className="step-note">{kindOf(step.item) === "sign" ? startHint(first) : first.note} Tap Slow and sign it along with her.</p>
+        <p className="step-note">{kindOf(step.item) === "sign" ? startHint(first) : first.note} Tap Slow and sign it along.</p>
       )}
       {step.kind === "phrase" && phrase && (
         <p className="step-note">
@@ -224,7 +224,7 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
         </p>
       )}
       {step.kind === "order" && (
-        <p className="step-note">Watch her, then tap the signs in the order she signs them.</p>
+        <p className="step-note">Watch, then tap the signs in the order they come.</p>
       )}
 
       {failed

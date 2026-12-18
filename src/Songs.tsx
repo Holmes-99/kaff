@@ -99,7 +99,7 @@ function SongPage({ song, done, index }: { song: Song; done: boolean; index: Sig
       <p className="song-artist">{song.artist}</p>
       <p className="lead">{song.about}</p>
 
-      <div className="song-chips" role="group" aria-label="Choose what she signs">
+      <div className="song-chips" role="group" aria-label="Choose what is signed">
         {music && (
           <button type="button" className="play-song" aria-pressed={playing}
             onClick={() => choose(playing ? "all" : "song")}>

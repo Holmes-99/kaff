@@ -39,7 +39,9 @@ to Runaway. The official video plays while the signer signs, and the lyrics run
 underneath. Tap any word to jump there. Where the signer signed only part of a song,
 only that part plays, so every word you hear is signed.
 
-**Choose who signs.** Sage, Hana or Lina.
+**Choose who signs.** Sami, Noor or Adam: simple cartoon characters built in code
+(src/player/cartoon.ts), with a thin body so the hands stay in view and a face that
+changes with every word.
 
 **Practise anything you've unlocked.** Your progress stays in your browser.
 
@@ -105,10 +107,7 @@ by Georgia Tech, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 **Lyrics:** timed lyrics from [LRCLIB](https://lrclib.net), loaded while the song
 plays. **Music:** each song's official YouTube video.
 
-**Characters:** [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox)
-(MIT), and Sage, an [Avaturn](https://avaturn.me) avatar of
-an anonymous signer made from her own videos with her
-permission. **Fonts:** Lemonada and Readex Pro (SIL Open Font License).
+**Characters:** drawn for Kaff in code. **Fonts:** Lemonada and Readex Pro (SIL Open Font License).
 
 ---
 

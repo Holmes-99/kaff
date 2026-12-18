@@ -8,8 +8,8 @@ import { useEffect, useState } from "react";
 const KEY = "kaff.guide.v1";
 const STEPS: { target: string; text: string; ok?: string }[] = [
   { target: ".hero .cta", text: "Start here. Your first sign takes about a minute." },
-  { target: ".lesson .tip", text: "This line tells you how to make the sign. Copy her with your own hand.", ok: "Got it" },
-  { target: ".lesson [data-guide=slow]", text: "Too fast? Slow her down.", ok: "Got it" },
+  { target: ".lesson .tip", text: "This line tells you how to make the sign. Copy the signer with your own hand.", ok: "Got it" },
+  { target: ".lesson [data-guide=slow]", text: "Too fast? Slow the signer down.", ok: "Got it" },
   { target: ".lesson .answer .primary", text: "Ready? Tap here for the next step." },
 ];
 const PAD = 8;

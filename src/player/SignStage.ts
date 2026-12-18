@@ -3,7 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { restyle } from "./restyle";
 import { poseSign, type BodySurface } from "./handPose";
-import { ease, sample, smooth, type Track } from "./motion";
+import { ease, sample, smooth, steady, type Track } from "./motion";
 import { Signer } from "./signer";
 import { bodySurface } from "./surface";
 import type { Performance, Side, SignData, SignFrame } from "./types";
@@ -257,15 +257,15 @@ export class SignStage {
   private track(sign: SignData, start: number, end: number): Track | null {
     const posed = poseSign(sign, this.surface).filter((p) => p.t >= start && p.t <= end);
     if (posed.length === 0) return null;
-    // Tracking jitters from frame to frame, so every track is smoothed first.
-    return smooth({
+    // Tracking jitters from frame to frame, so every track is steadied first.
+    return steady({
       t: posed.map((p) => p.t),
       rows: posed.map((p) => [
         ...p.position.toArray(),
         ...p.joints.flatMap((v) => v.toArray()),
         ...(p.elbow ? p.elbow.toArray() : [NaN, NaN, NaN]),
       ]),
-    }, 1.2);
+    });
   }
 
   /** The arm at the first and last moment of a track, and the same partly lowered. */
@@ -452,14 +452,14 @@ export class SignStage {
           } as unknown as SignData;
           const posed = poseSign(sign, this.surface);
           if (posed.length > 1) {
-            const hand = smooth({
+            const hand = steady({
               t: posed.map((x) => x.t),
               rows: posed.map((x) => [
                 ...x.position.toArray(),
                 ...x.joints.flatMap((v) => v.toArray()),
                 ...(x.elbow ? x.elbow.toArray() : [NaN, NaN, NaN]),
               ]),
-            }, 1.6);
+            });
             parts[side].push({ t0: posed[0].t, t1: posed[posed.length - 1].t, hand });
           }
         }

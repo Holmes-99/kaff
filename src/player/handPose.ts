@@ -108,7 +108,7 @@ function poseHand(shape: Vec3[], restPts: Vector3[], restPalm: Quaternion, flex:
 
 /** How far forward the signer's body is at (x, y); -Infinity where there is no body. */
 export type BodySurface = (x: number, y: number) => number;
-const FINGER_THICKNESS = 0.06; // half a finger, from the joint to the skin
+export const FINGER_THICKNESS = 0.06; // half a finger, from the joint to the skin
 
 /**
  * Slide the hand to match the video. Signers' hands are nearer the phone, so they

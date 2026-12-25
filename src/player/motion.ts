@@ -67,21 +67,30 @@ export const ease = (k: number) => {
 };
 
 // Steadier hands. A signer's hand moves along a clean path and holds still
-// between movements; tracking adds a shiver on top of both. The wrist is
-// smoothed hard while it is slow and lightly while it moves fast, so holds stay
-// put and quick taps keep their snap. The fingers are smoothed as a shape
-// around the wrist, and while the hand holds, its shape is locked.
+// between movements, and its handshape stays fixed while it travels; tracking
+// adds a shiver on top of all three. The wrist is smoothed hard while it is slow
+// and lightly while it moves fast, so holds stay put and quick taps keep their
+// snap. The hand is split into the palm's turn and the finger shape seen from
+// the palm. The shape is smoothed, and wherever it is still (the same handshape,
+// even while the hand moves) it is locked to one shape.
 
 /** Smoothing of the wrist, in seconds: while it holds, and while it moves fast. */
 const WRIST_SLOW = 0.11;
 const WRIST_FAST = 0.05;
-/** Smoothing of the finger shape and the elbow, in seconds. */
-const FINGERS = 0.07;
+/** Smoothing of the palm's turn, the finger shape and the elbow, in seconds. */
+const TURN = 0.07;
+const SHAPE = 0.1;
 const ELBOW = 0.1;
 /** Wrist speeds, in face heights a second: below HOLD_SPEED it holds, above MOVE_SPEED it moves. */
 const HOLD_SPEED = 0.7;
 const MOVE_SPEED = 2.6;
-/** A hold must last this long (seconds) for its shape to be locked. */
+/**
+ * How fast the finger shape changes (each joint, seen from the palm, in face
+ * heights a second): below this the handshape holds. Changing handshape runs
+ * well above it; tracking shiver stays below.
+ */
+const SHAPE_STILL = 0.9;
+/** A handshape must hold this long (seconds) to be locked. */
 const HOLD_MIN = 0.12;
 
 /** Gaussian smoothing of some columns, each sample with its own width (in samples). */
@@ -110,9 +119,24 @@ function smoothCols(rows: number[][], cols: number[], sigma: (i: number) => numb
 const range = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
+type V = [number, number, number];
+const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const scale = (a: V, k: number): V => [a[0] * k, a[1] * k, a[2] * k];
+const unit = (a: V): V => scale(a, 1 / Math.max(1e-9, Math.hypot(...a)));
+const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const joint = (row: number[], j: number): V => [row[3 + j * 3], row[4 + j * 3], row[5 + j * 3]];
+
+/** The palm's axes: across the knuckles (x), towards the middle finger (y), and out of the palm (z). */
+function palmAxes(across: V, up: V): [V, V, V] {
+  const x = unit(across);
+  const y = unit(sub(up, scale(x, dot(up, x))));
+  return [x, y, cross(x, y)];
+}
+
 /**
  * Smooth a hand track (wrist 0-2, 21 joints 3-65, elbow 66-68) into steady
- * movement: clean paths, firm holds, still fingers.
+ * movement: clean paths, firm holds, a fixed handshape.
  */
 export function steady(track: Track): Track {
   const { t } = track;
@@ -135,25 +159,46 @@ export function steady(track: Track): Track {
   let rows = smoothCols(track.rows, [0, 1, 2], (i) => samples(WRIST_SLOW + (WRIST_FAST - WRIST_SLOW) * moving[i]));
   rows = smoothCols(rows, [66, 67, 68], () => samples(ELBOW));
 
-  // The fingers, as a shape around the raw wrist, smoothed.
-  const joints = range(3, 66);
-  const shape = track.rows.map((row) => row.map((v, c) => (c >= 3 && c < 66 ? v - row[c % 3] : v)));
-  let fingers = smoothCols(shape, joints, () => samples(FINGERS));
+  // The palm's turn: two of its axes, smoothed, then made square again.
+  const axes = track.rows.map((row) => {
+    const w = joint(row, 0);
+    return [...sub(joint(row, 5), joint(row, 17)), ...sub(joint(row, 9), w)];
+  });
+  const turns = smoothCols(axes, range(0, 6), () => samples(TURN))
+    .map((a) => palmAxes(a.slice(0, 3) as V, a.slice(3, 6) as V));
 
-  // Holds: runs where the hand is slow. Each takes the average shape of its run.
-  const holding = moving.map((m) => m < 0.35);
+  // The finger shape seen from the palm (20 joints after the wrist), smoothed.
+  const raw = track.rows.map((row) => {
+    const [x, y, z] = palmAxes(sub(joint(row, 5), joint(row, 17)), sub(joint(row, 9), joint(row, 0)));
+    return range(1, 21).flatMap((j) => {
+      const d = sub(joint(row, j), joint(row, 0));
+      return [dot(d, x), dot(d, y), dot(d, z)];
+    });
+  });
+  const cols = range(0, 60);
+  let shape = smoothCols(raw, cols, () => samples(SHAPE));
+
+  // Where the handshape holds, lock it to the run's average shape.
+  const soft = smoothCols(raw, cols, () => 1.5);
+  const still = soft.map((_, i) => {
+    const a = soft[Math.max(0, i - 1)];
+    const b = soft[Math.min(n - 1, i + 1)];
+    const dt = t[Math.min(n - 1, i + 1)] - t[Math.max(0, i - 1)];
+    let sum = 0;
+    for (const c of cols) sum += (b[c] - a[c]) ** 2;
+    return dt > 0 && Math.sqrt(sum / 20) / dt < SHAPE_STILL;
+  });
   const lock = new Array<number>(n).fill(0);
-  const locked = fingers.map((row) => row.slice());
+  const locked = shape.map((row) => row.slice());
   for (let i = 0; i < n;) {
-    if (!holding[i]) { i++; continue; }
+    if (!still[i]) { i++; continue; }
     let j = i;
-    while (j + 1 < n && holding[j + 1]) j++;
+    while (j + 1 < n && still[j + 1]) j++;
     if (t[j] - t[i] >= HOLD_MIN) {
-      for (const c of joints) {
+      for (const c of cols) {
         let sum = 0;
-        let count = 0;
-        for (let k = i; k <= j; k++) if (!Number.isNaN(fingers[k][c])) { sum += fingers[k][c]; count++; }
-        if (count > 0) for (let k = i; k <= j; k++) locked[k][c] = sum / count;
+        for (let k = i; k <= j; k++) sum += raw[k][c];
+        for (let k = i; k <= j; k++) locked[k][c] = sum / (j - i + 1);
       }
       for (let k = i; k <= j; k++) lock[k] = 1;
     }
@@ -161,10 +206,19 @@ export function steady(track: Track): Track {
   }
   // Ease in and out of each lock so the fingers never snap.
   const lockSoft = smooth({ t, rows: lock.map((v) => [v]) }, samples(0.05)).rows.map((r) => r[0]);
-  fingers = fingers.map((row, i) => row.map((v, c) =>
-    (c >= 3 && c < 66 && !Number.isNaN(v) ? v + (locked[i][c] - v) * lockSoft[i] : v)));
+  shape = shape.map((row, i) => row.map((v, c) => v + (locked[i][c] - v) * lockSoft[i]));
 
-  // Put the shape back on the smoothed wrist.
-  rows = rows.map((row, i) => row.map((v, c) => (c >= 3 && c < 66 ? fingers[i][c] + row[c % 3] : v)));
+  // Put the shape back on the smoothed wrist, turned with the smoothed palm.
+  rows = rows.map((row, i) => {
+    const out = row.slice();
+    const w: V = [row[0], row[1], row[2]];
+    const [x, y, z] = turns[i];
+    out.splice(3, 3, ...w);
+    for (let j = 1; j < 21; j++) {
+      const [a, b, c] = shape[i].slice((j - 1) * 3, j * 3);
+      for (let k = 0; k < 3; k++) out[3 + j * 3 + k] = w[k] + x[k] * a + y[k] * b + z[k] * c;
+    }
+    return out;
+  });
   return { t, rows };
 }

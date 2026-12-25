@@ -3,8 +3,8 @@ import { FINGERS, FINGER_NAMES, palmTurn, restJoints, useRestHand, type BodySurf
 import rest from "./hand-rest.json";
 import type { Side } from "./types";
 
-// The signer is a cartoon character built in cartoon.ts. Its skeleton uses
-// 3ds Max Biped names, which also fit models made with tools/build_signer.py.
+// The signer is a Microsoft Rocketbox avatar (MIT licence) prepared by
+// tools/build_signer.py. Its skeleton uses 3ds Max Biped names.
 
 const v = () => new THREE.Vector3();
 
@@ -43,6 +43,41 @@ const BODY_DEPTH = 1.2;
 /** From the middle of the wrist and of the forearm to their skin. */
 const WRIST_SKIN = 0.14;
 const FOREARM_SKIN = 0.18;
+/** Where along the upper arm (from the shoulder) and the forearm (from the elbow) to look for the body. */
+const UPPER_CHECK = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
+const FOREARM_CHECK = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1];
+/** How far past the middle of the chest an elbow may cross. */
+const ELBOW_ACROSS = 0.1;
+/** The elbow swings up to this far (radians) to get clear, in these steps. */
+const SWING_MAX = 2.1;
+const SWING_STEPS = 30;
+export const SWINGS = Array.from({ length: SWING_STEPS * 2 + 1 }, (_, i) => ((i - SWING_STEPS) / SWING_STEPS) * SWING_MAX);
+/** The furthest the hand is brought forward to clear the body, and the step it is tried in. */
+const PUSH_MAX = 0.6;
+const PUSH_STEP = 0.02;
+/** How thick the palm and the fingers are, as capsules round their bones, in player units. */
+const PALM_RADIUS = 0.06;
+const FINGER_RADIUS = 0.04;
+/** The furthest one hand is moved to come out of the other. */
+const APART_MAX = 0.5;
+
+/** The closest points `p` on segment ab and `q` on segment cd. */
+function closestOnSegments(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3,
+  p: THREE.Vector3, q: THREE.Vector3) {
+  const u = b.clone().sub(a);
+  const w = d.clone().sub(c);
+  const r = a.clone().sub(c);
+  const uu = u.dot(u), ww = w.dot(w), uw = u.dot(w), ur = u.dot(r), wr = w.dot(r);
+  const den = uu * ww - uw * uw;
+  let s = den > 1e-9 ? THREE.MathUtils.clamp((uw * wr - ww * ur) / den, 0, 1) : 0;
+  let t = ww > 1e-9 ? (uw * s + wr) / ww : 0;
+  if (t < 0 || t > 1) {
+    t = THREE.MathUtils.clamp(t, 0, 1);
+    s = uu > 1e-9 ? THREE.MathUtils.clamp((uw * t - ur) / uu, 0, 1) : 0;
+  }
+  p.copy(a).addScaledVector(u, s);
+  q.copy(c).addScaledVector(w, t);
+}
 /**
  * A soft, friendly resting face: a slight smile and lifted brows, like a teacher
  * who is glad you are here. It fades out when the recording frowns or lowers
@@ -93,6 +128,10 @@ export interface HandPose {
   joints: THREE.Vector3[];
   /** Tracked elbow in the picture (x and y), used to choose which way the arm bends. */
   elbow: THREE.Vector3 | null;
+  /** Planned ahead to keep the arm out of the body (see clearance): the elbow's swing round the shoulder-wrist line, in radians, */
+  swing?: number;
+  /** and how far the hand comes forward, in player units. */
+  push?: number;
 }
 
 export class Signer {
@@ -105,7 +144,7 @@ export class Signer {
   private faceMax = FACE_MAX;
   private chest: Joint | null;
   private morphs: { mesh: THREE.Mesh; index: Map<string, number> }[] = [];
-  /** A face drawn in code (cartoon.ts) instead of shape keys. */
+  /** A face drawn in code instead of shape keys, if the model brings one. */
   private faceRig: ((values: Record<string, number>, blink: number) => void) | null = null;
 
   constructor(model: THREE.Object3D) {
@@ -230,41 +269,127 @@ export class Signer {
         parentTurn = own;
       });
     });
+    if (pose.swing || pose.push) this.swing(side, pose.swing ?? 0, pose.push ?? 0);
   }
 
   /**
-   * Keep the arm out of the body. Recorded frames already keep the hand in
-   * front of the face and chest, but the moves between them, a fast sign, or a
-   * tracked elbow can still pass through, which looks like the body is hollow.
-   * The forearm is moved forward until it is outside, and an elbow inside the
-   * torso is moved out to the side. The hand keeps its turn and shape.
+   * How deep the arm, as posed now, would go inside the body for each elbow
+   * swing in SWINGS, with the hand brought `push` forward. The player plans a
+   * smooth swing over a whole sign from these (SignStage.clear), so the elbow
+   * goes round the chest instead of through it, without jumping from frame to frame.
    */
-  keepOut(side: Side, front: BodySurface) {
+  clearance(side: Side, front: BodySurface, push = 0): number[] {
+    const { s, w, from, axis } = this.swingFrame(side, push);
+    const elbow = v();
+    return SWINGS.map((a) => this.armDepth(side, front, s, elbow.copy(from).applyAxisAngle(axis, a).add(s), w));
+  }
+
+  /** The least push forward that clears the body with this swing. */
+  pushNeeded(side: Side, front: BodySurface, swing: number): number {
+    for (let push = 0; push < PUSH_MAX; push += PUSH_STEP) {
+      const { s, w, from, axis } = this.swingFrame(side, push);
+      // Only the body counts here: coming forward can't uncross an elbow.
+      if (this.armDepth(side, front, s, from.applyAxisAngle(axis, swing).add(s), w, false) < 0.01) return push;
+    }
+    return PUSH_MAX;
+  }
+
+  /** Swing the elbow round the shoulder-wrist line and bring the hand forward. The hand keeps its turn and shape. */
+  swing(side: Side, angle: number, push: number) {
+    const arm = this.arms[side];
+    const hand = this.world(arm.hand);
+    const { s, w, from, axis } = this.swingFrame(side, push);
+    this.setArm(arm, s, from.applyAxisAngle(axis, angle).add(s), w, hand);
+    this.setWorld(arm.hand, hand);
+  }
+
+  /** The middle of the palm: between the wrist and the knuckles. */
+  palmCentre(side: Side): THREE.Vector3 {
+    const arm = this.arms[side];
+    const c = arm.hand.bone.getWorldPosition(v());
+    for (const finger of arm.fingers) c.add(finger[0].bone.getWorldPosition(v()));
+    return c.divideScalar(arm.fingers.length + 1);
+  }
+
+  /**
+   * How far the `side` hand must move along `dir` to come out of the other
+   * hand (0 if they only touch or are apart). Each hand is a few capsules: the
+   * palm out to each knuckle, and every finger bone.
+   */
+  handClearance(side: Side, dir: THREE.Vector3): number {
+    const other: Side = side === "right" ? "left" : "right";
+    const mine = this.handCapsules(side);
+    const theirs = this.handCapsules(other);
+    const p = v();
+    const q2 = v();
+    const a0 = v();
+    const a1 = v();
+    const overlaps = (shift: number) => mine.some((a) => {
+      a0.copy(a.from).addScaledVector(dir, shift);
+      a1.copy(a.to).addScaledVector(dir, shift);
+      return theirs.some((b) => {
+        closestOnSegments(a0, a1, b.from, b.to, p, q2);
+        return p.distanceTo(q2) < a.r + b.r;
+      });
+    });
+    if (!overlaps(0)) return 0;
+    let lo = 0;
+    let hi = APART_MAX;
+    if (overlaps(hi)) return hi;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (overlaps(mid)) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  }
+
+  private handCapsules(side: Side) {
+    const arm = this.arms[side];
+    const wrist = arm.hand.bone.getWorldPosition(v());
+    const out: { from: THREE.Vector3; to: THREE.Vector3; r: number }[] = [];
+    for (const finger of arm.fingers) {
+      const points = finger.map((j) => j.bone.getWorldPosition(v()));
+      // The fingertip: the last bone, continued as far again.
+      const n = points.length;
+      points.push(points[n - 1].clone().lerp(points[n - 2], -0.85));
+      out.push({ from: wrist, to: points[0], r: PALM_RADIUS });
+      for (let k = 0; k + 1 < points.length; k++) out.push({ from: points[k], to: points[k + 1], r: FINGER_RADIUS });
+    }
+    return out;
+  }
+
+  private swingFrame(side: Side, push: number) {
     const arm = this.arms[side];
     const s = arm.shoulder.bone.getWorldPosition(v());
     const e = arm.elbow.bone.getWorldPosition(v());
-    const w = arm.hand.bone.getWorldPosition(v());
-    // How far behind the front of the body a point is, if it is inside it (0 if not).
-    const inside = (p: THREE.Vector3, skin: number) => {
+    let w = arm.hand.bone.getWorldPosition(v());
+    let elbow = e;
+    if (push > 0) {
+      w.z += push;
+      // Bones can't stretch.
+      const span = (arm.upper + arm.forearm) * 0.999;
+      if (w.distanceTo(s) > span) w = s.clone().add(w.sub(s).setLength(span));
+      // The elbow keeps pointing the way it did, on the new wrist's circle.
+      elbow = this.bendTowards(arm, s, w, e.clone().sub(s));
+    }
+    return { s, w, from: elbow.clone().sub(s), axis: w.clone().sub(s).normalize() };
+  }
+
+  /** How far inside the body the arm reaches with this elbow and wrist (0 if it is clear). */
+  private armDepth(side: Side, front: BodySurface, s: THREE.Vector3, elbow: THREE.Vector3, wrist: THREE.Vector3,
+    across = true) {
+    const p = v();
+    const inside = (skin: number) => {
       const d = front(p.x, p.y);
       if (!Number.isFinite(d) || p.z < d - BODY_DEPTH) return 0;
       return Math.max(0, d + skin - p.z);
     };
-    let forward = 0;
-    for (const k of [0.4, 0.7, 1]) {
-      // With the elbow still, moving the wrist moves this point k as far.
-      forward = Math.max(forward, inside(e.clone().lerp(w, k), k === 1 ? WRIST_SKIN : FOREARM_SKIN) / k);
-    }
-    const elbowIn = inside(e, FOREARM_SKIN) > 0 && Math.abs(e.x) < Math.abs(s.x);
-    if (forward === 0 && !elbowIn) return;
-    const hand = this.world(arm.hand);
-    let wrist = w.clone().add(new THREE.Vector3(0, 0, Math.min(forward, 1)));
-    const span = (arm.upper + arm.forearm) * 0.999;
-    if (wrist.distanceTo(s) > span) wrist = s.clone().add(wrist.sub(s).setLength(span));
-    const hint = elbowIn ? e.clone().add(new THREE.Vector3(arm.out * 0.5, 0, 0.3)) : e;
-    const elbow = this.solveElbow(arm, s, wrist, hint);
-    this.setArm(arm, s, elbow, wrist, hand);
-    this.setWorld(arm.hand, hand);
+    let worst = 0;
+    for (const k of UPPER_CHECK) worst = Math.max(worst, (p.copy(s).lerp(elbow, k), inside(FOREARM_SKIN)));
+    for (const k of FOREARM_CHECK) worst = Math.max(worst, (p.copy(elbow).lerp(wrist, k), inside(k === 1 ? WRIST_SKIN : FOREARM_SKIN)));
+    // An elbow pulled across the middle of the chest is never how a signer stands.
+    return worst + (across ? Math.max(0, -elbow.x * this.arms[side].out - ELBOW_ACROSS) : 0);
   }
 
   /** The arm's current bone rotations, to blend between later. */
@@ -284,6 +409,14 @@ export class Signer {
   }
 
   private solveElbow(arm: Arm, s: THREE.Vector3, wrist: THREE.Vector3, seen: THREE.Vector3 | null) {
+    // Elbows hang down and a little out and back, unless the video shows otherwise.
+    const hint = s.clone().add(new THREE.Vector3(0.6 * arm.out, -1.2, -0.35));
+    if (seen) hint.lerp(new THREE.Vector3(seen.x, Math.min(seen.y, s.y - 0.3), hint.z), 0.6);
+    return this.bendTowards(arm, s, wrist, hint.sub(s));
+  }
+
+  /** The elbow for this wrist, bent the way `pole` points (from the shoulder). */
+  private bendTowards(arm: Arm, s: THREE.Vector3, wrist: THREE.Vector3, pole: THREE.Vector3) {
     const line = wrist.clone().sub(s);
     const length = Math.max(1e-4, line.length());
     const dir = line.clone().divideScalar(length);
@@ -291,10 +424,7 @@ export class Signer {
     const b = arm.forearm;
     const along = (a * a - b * b + length * length) / (2 * length);
     const bend = Math.sqrt(Math.max(0, a * a - along * along));
-    // Elbows hang down and a little out and back, unless the video shows otherwise.
-    const hint = s.clone().add(new THREE.Vector3(0.6 * arm.out, -1.2, -0.35));
-    if (seen) hint.lerp(new THREE.Vector3(seen.x, Math.min(seen.y, s.y - 0.3), hint.z), 0.6);
-    const pole = hint.sub(s);
+    pole = pole.clone();
     pole.addScaledVector(dir, -pole.dot(dir));
     if (pole.lengthSq() < 1e-8) pole.set(0, -1, 0);
     return s.clone().addScaledVector(dir, along).addScaledVector(pole.normalize(), bend);

@@ -2,26 +2,21 @@ import { useSyncExternalStore } from "react";
 
 const base = import.meta.env.BASE_URL;
 
-/**
- * A character who can sign: simple cartoon people built in code
- * (src/player/cartoon.ts), so the movement is what you look at.
- */
+/** A character who can sign: a Microsoft Rocketbox avatar (tools/build_signer.py). */
 export interface SignerChoice {
   id: string;
   name: string;
-  /** The look in cartoon.ts. */
   model: string;
   face: string;
 }
 
 const signer = (id: string, name: string): SignerChoice => ({
-  id, name, model: id, face: `${base}signers/${id}.svg`,
+  id, name, model: `${base}signers/signer-${id}.glb`, face: `${base}signers/signer-${id}.jpg`,
 });
 
 export const SIGNERS: SignerChoice[] = [
-  signer("sami", "Sami"),
-  signer("noor", "Noor"),
-  signer("adam", "Adam"),
+  signer("e", "Hana"),
+  signer("a", "Lina"),
 ];
 
 const KEY = "kaff.signer";

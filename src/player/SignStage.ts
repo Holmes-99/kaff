@@ -10,9 +10,13 @@ import type { Performance, Side, SignData, SignFrame } from "./types";
 
 export type ViewName = "front" | "side" | "mine" | "hand";
 
-// The camera looks at the middle of the signing space, from above the head to
-// below the waist, so a hand moving up from low down stays in view.
-const TARGET = new THREE.Vector3(0, -1.4, 0.15);
+// The camera looks at the middle of the signing space. Measured over every sign
+// (both signers), the signing hands reach from the top of the head (0.8) down
+// to -3.5 and from -2.4 to 2.1 across, in face heights.
+const TARGET = new THREE.Vector3(0, -1.45, 0.15);
+/** Half the height and half the width the front view always shows: that space, a margin, and room for hands nearer the camera, which look bigger. */
+const FRAME_HALF_HEIGHT = 2.6;
+const FRAME_HALF_WIDTH = 2.9;
 
 // One loop: the hand rises from rest, signs, holds the last shape, lowers and
 // pauses. Only the signing part changes with the speed.
@@ -136,19 +140,21 @@ function swingPath(depths: number[][]): number[] {
   const here = (i: number, a: number) => depths[i][a] + SWING_COST * Math.abs(SWINGS[a]);
   let cost = SWINGS.map((_, a) => here(0, a));
   const back: Int16Array[] = [];
+  // The swings are evenly spaced, so the cheapest way into each swing is found
+  // in one sweep up and one down instead of trying every pair.
+  const stepCost = SWING_CHANGE * (SWINGS[1] - SWINGS[0]);
   for (let i = 1; i < depths.length; i++) {
     const from = new Int16Array(n);
-    const next = new Array<number>(n);
-    for (let a = 0; a < n; a++) {
-      let best = Infinity;
-      for (let b = 0; b < n; b++) {
-        const c = cost[b] + SWING_CHANGE * Math.abs(SWINGS[a] - SWINGS[b]);
-        if (c < best) { best = c; from[a] = b; }
-      }
-      next[a] = best + here(i, a);
+    const best = cost.slice();
+    for (let a = 0; a < n; a++) from[a] = a;
+    for (let a = 1; a < n; a++) {
+      if (best[a - 1] + stepCost < best[a]) { best[a] = best[a - 1] + stepCost; from[a] = from[a - 1]; }
+    }
+    for (let a = n - 2; a >= 0; a--) {
+      if (best[a + 1] + stepCost < best[a]) { best[a] = best[a + 1] + stepCost; from[a] = from[a + 1]; }
     }
     back.push(from);
-    cost = next;
+    cost = best.map((c, a) => c + here(i, a));
   }
   let a = cost.indexOf(Math.min(...cost));
   const path = [SWINGS[a]];
@@ -366,22 +372,29 @@ export class SignStage {
    * Plan how the arm stays out of the body over a whole track: the elbow's
    * swing and how far the hand comes forward, added to every row.
    */
-  private clear(side: Side, track: Track): Track {
-    const depths = track.rows.map((row) => {
-      this.signer.reach(side, handPose(row));
+  private clear(side: Side, track: Track, stride = 1): Track {
+    // A whole song is planned on every third frame (`stride`; the body doesn't
+    // change quickly) and filled in between, so it loads quickly.
+    const at = track.t.map((_, i) => i).filter((i) => i % stride === 0 || i === track.t.length - 1);
+    const sigma = 2 / stride;
+    const depths = at.map((i) => {
+      this.signer.reach(side, handPose(track.rows[i]));
       return this.signer.clearance(side, this.surface);
     });
-    const swings = smooth({ t: track.t, rows: swingPath(depths).map((a) => [a]) }, 2).rows.map((r) => r[0]);
-    const needed = track.rows.map((row, i) => {
-      this.signer.reach(side, handPose(row));
-      return this.signer.pushNeeded(side, this.surface, swings[i]);
+    const swings = smooth({ t: at.map((i) => track.t[i]), rows: swingPath(depths).map((a) => [a]) }, sigma).rows.map((r) => r[0]);
+    const needed = at.map((i, k) => {
+      this.signer.reach(side, handPose(track.rows[i]));
+      return this.signer.pushNeeded(side, this.surface, swings[k]);
     });
     // Smoothed, but never below what a frame needs nearby.
-    const held = needed.map((_, i) => Math.max(...needed.slice(Math.max(0, i - 3), i + 4)));
-    const pushes = smooth({ t: track.t, rows: held.map((x) => [x]) }, 2).rows.map((r) => r[0]);
+    const reach = Math.ceil(3 / stride);
+    const held = needed.map((_, i) => Math.max(...needed.slice(Math.max(0, i - reach), i + reach + 1)));
+    const pushes = smooth({ t: at.map((i) => track.t[i]), rows: held.map((x) => [x]) }, sigma).rows.map((r) => r[0]);
     this.signer.relax(side);
-    return { t: track.t, rows: track.rows.map((row, i) => [...row.slice(0, 69), swings[i], pushes[i]]) };
+    const plan = { t: at.map((i) => track.t[i]), rows: at.map((_, k) => [swings[k], pushes[k]]) };
+    return { t: track.t, rows: track.rows.map((row, i) => [...row.slice(0, 69), ...(stride === 1 ? plan.rows[i] : sample(plan, track.t[i]))]) };
   }
+
 
   /** The arm at the first and last moment of a track, and the same partly lowered. */
   private ends(side: Side, hand: Track, start: number, end: number): Ends {
@@ -577,7 +590,7 @@ export class SignStage {
                 ...x.joints.flatMap((v) => v.toArray()),
                 ...(x.elbow ? x.elbow.toArray() : [NaN, NaN, NaN]),
               ]),
-            })));
+            })), 3);
             parts[side].push({ t0: posed[0].t, t1: posed[posed.length - 1].t, hand });
           }
         }
@@ -879,11 +892,10 @@ export class SignStage {
   }
 
   private distance() {
-    // Fit the signing space in both tall and wide screens: from the top of the
-    // head down to the waist, where some signs are made, and a hand held out
-    // past either shoulder, which on a narrow phone screen is the edge that matters.
+    // Fit the whole signing space on tall and wide screens alike: on a narrow
+    // phone screen the width is the edge that matters.
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    return Math.max(2.9 / half, 2.6 / (half * this.camera.aspect));
+    return Math.max(FRAME_HALF_HEIGHT / half, FRAME_HALF_WIDTH / (half * this.camera.aspect));
   }
 
   private fly(now: number) {

@@ -55,6 +55,29 @@ export const SWINGS = Array.from({ length: SWING_STEPS * 2 + 1 }, (_, i) => ((i 
 /** The furthest the hand is brought forward to clear the body, and the step it is tried in. */
 const PUSH_MAX = 0.6;
 const PUSH_STEP = 0.02;
+/** How thick the palm and the fingers are, as capsules round their bones, in player units. */
+const PALM_RADIUS = 0.06;
+const FINGER_RADIUS = 0.04;
+/** The furthest one hand is moved to come out of the other. */
+const APART_MAX = 0.5;
+
+/** The closest points `p` on segment ab and `q` on segment cd. */
+function closestOnSegments(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3,
+  p: THREE.Vector3, q: THREE.Vector3) {
+  const u = b.clone().sub(a);
+  const w = d.clone().sub(c);
+  const r = a.clone().sub(c);
+  const uu = u.dot(u), ww = w.dot(w), uw = u.dot(w), ur = u.dot(r), wr = w.dot(r);
+  const den = uu * ww - uw * uw;
+  let s = den > 1e-9 ? THREE.MathUtils.clamp((uw * wr - ww * ur) / den, 0, 1) : 0;
+  let t = ww > 1e-9 ? (uw * s + wr) / ww : 0;
+  if (t < 0 || t > 1) {
+    t = THREE.MathUtils.clamp(t, 0, 1);
+    s = uu > 1e-9 ? THREE.MathUtils.clamp((uw * t - ur) / uu, 0, 1) : 0;
+  }
+  p.copy(a).addScaledVector(u, s);
+  q.copy(c).addScaledVector(w, t);
+}
 /**
  * A soft, friendly resting face: a slight smile and lifted brows, like a teacher
  * who is glad you are here. It fades out when the recording frowns or lowers
@@ -278,6 +301,62 @@ export class Signer {
     const { s, w, from, axis } = this.swingFrame(side, push);
     this.setArm(arm, s, from.applyAxisAngle(axis, angle).add(s), w, hand);
     this.setWorld(arm.hand, hand);
+  }
+
+  /** The middle of the palm: between the wrist and the knuckles. */
+  palmCentre(side: Side): THREE.Vector3 {
+    const arm = this.arms[side];
+    const c = arm.hand.bone.getWorldPosition(v());
+    for (const finger of arm.fingers) c.add(finger[0].bone.getWorldPosition(v()));
+    return c.divideScalar(arm.fingers.length + 1);
+  }
+
+  /**
+   * How far the `side` hand must move along `dir` to come out of the other
+   * hand (0 if they only touch or are apart). Each hand is a few capsules: the
+   * palm out to each knuckle, and every finger bone.
+   */
+  handClearance(side: Side, dir: THREE.Vector3): number {
+    const other: Side = side === "right" ? "left" : "right";
+    const mine = this.handCapsules(side);
+    const theirs = this.handCapsules(other);
+    const p = v();
+    const q2 = v();
+    const a0 = v();
+    const a1 = v();
+    const overlaps = (shift: number) => mine.some((a) => {
+      a0.copy(a.from).addScaledVector(dir, shift);
+      a1.copy(a.to).addScaledVector(dir, shift);
+      return theirs.some((b) => {
+        closestOnSegments(a0, a1, b.from, b.to, p, q2);
+        return p.distanceTo(q2) < a.r + b.r;
+      });
+    });
+    if (!overlaps(0)) return 0;
+    let lo = 0;
+    let hi = APART_MAX;
+    if (overlaps(hi)) return hi;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (overlaps(mid)) lo = mid;
+      else hi = mid;
+    }
+    return hi;
+  }
+
+  private handCapsules(side: Side) {
+    const arm = this.arms[side];
+    const wrist = arm.hand.bone.getWorldPosition(v());
+    const out: { from: THREE.Vector3; to: THREE.Vector3; r: number }[] = [];
+    for (const finger of arm.fingers) {
+      const points = finger.map((j) => j.bone.getWorldPosition(v()));
+      // The fingertip: the last bone, continued as far again.
+      const n = points.length;
+      points.push(points[n - 1].clone().lerp(points[n - 2], -0.85));
+      out.push({ from: wrist, to: points[0], r: PALM_RADIUS });
+      for (let k = 0; k + 1 < points.length; k++) out.push({ from: points[k], to: points[k + 1], r: FINGER_RADIUS });
+    }
+    return out;
   }
 
   private swingFrame(side: Side, push: number) {

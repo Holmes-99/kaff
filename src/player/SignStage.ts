@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { withExpression } from "./expressions";
-import { poseSign, type BodySurface } from "./handPose";
+import { FINGER_THICKNESS, poseSign, type BodySurface } from "./handPose";
 import { ease, sample, smooth, steady, type Track } from "./motion";
 import { Signer, SWINGS } from "./signer";
 import { bodySurface } from "./surface";
@@ -299,7 +299,7 @@ export class SignStage {
     const posed = poseSign(sign, this.surface).filter((p) => p.t >= start && p.t <= end);
     if (posed.length === 0) return null;
     // Tracking jitters from frame to frame, so every track is steadied first.
-    return this.clear(sign.hand, steady({
+    return this.inFront(steady({
       t: posed.map((p) => p.t),
       rows: posed.map((p) => [
         ...p.position.toArray(),
@@ -307,6 +307,59 @@ export class SignStage {
         ...(p.elbow ? p.elbow.toArray() : [NaN, NaN, NaN]),
       ]),
     }));
+  }
+
+  /**
+   * Steadying changes the finger shape a little, so a fingertip that touched
+   * the chin can end up inside it. Bring the hand forward until every joint is
+   * in front of the face and body again.
+   */
+  private inFront(track: Track): Track {
+    const need = track.rows.map((row) => {
+      let z = 0;
+      for (let j = 0; j < 21; j++) {
+        const d = this.surface(row[3 + j * 3], row[4 + j * 3]);
+        if (d > -Infinity) z = Math.max(z, d + FINGER_THICKNESS - row[5 + j * 3]);
+      }
+      return z;
+    });
+    if (need.every((z) => z === 0)) return track;
+    const held = need.map((_, i) => Math.max(...need.slice(Math.max(0, i - 2), i + 3)));
+    const amount = smooth({ t: track.t, rows: held.map((x) => [x]) }, 2).rows.map((r, i) => Math.max(r[0], need[i]));
+    return { t: track.t, rows: track.rows.map((row, i) => row.map((x, c) => (c < 66 && c % 3 === 2 ? x + amount[i] : x))) };
+  }
+
+  /**
+   * In a two-handed sign, move the main hand out of the other wherever they
+   * would pass through each other. Touching stays; going through doesn't.
+   */
+  private apart(side: Side, hand: Track, other: Side, otherHand: Track): Track {
+    const pose = (i: number) => {
+      this.signer.reach(side, handPose(hand.rows[i]));
+      this.signer.reach(other, handPose(sample(otherHand, hand.t[i])));
+    };
+    // Move away from the other palm, in a direction smoothed over time so the
+    // hand doesn't wobble while it is moved.
+    const away = hand.t.map((_, i) => {
+      pose(i);
+      return this.signer.palmCentre(side).sub(this.signer.palmCentre(other)).normalize().toArray();
+    });
+    const dirs = smooth({ t: hand.t, rows: away }, 3).rows.map((r) => new THREE.Vector3().fromArray(r).normalize());
+    const need = hand.t.map((_, i) => {
+      pose(i);
+      return this.signer.handClearance(side, dirs[i]);
+    });
+    this.signer.relax(side);
+    this.signer.relax(other);
+    if (need.every((x) => x === 0)) return hand;
+    // Smoothed, but never less than a frame needs.
+    const held = need.map((_, i) => Math.max(...need.slice(Math.max(0, i - 2), i + 3)));
+    const amount = smooth({ t: hand.t, rows: held.map((x) => [x]) }, 2).rows.map((r, i) => Math.max(r[0], need[i]));
+    return {
+      t: hand.t,
+      rows: hand.rows.map((row, i) =>
+        row.map((x, c) => (c < 66 ? x + dirs[i].getComponent(c % 3) * amount[i] : x))),
+    };
   }
 
   /**
@@ -346,7 +399,7 @@ export class SignStage {
 
   private prepare(sign: SignData): Clip | null {
     const [start, end] = sign.tracked;
-    const hand = this.track(sign, start, end);
+    let hand = this.track(sign, start, end);
     if (!hand) return null;
 
     // Head turns are measured from the clip's middle pose, which removes the
@@ -368,9 +421,12 @@ export class SignStage {
 
     // A two-handed sign carries the other hand in each frame.
     const otherSide: Side = sign.hand === "right" ? "left" : "right";
-    const otherHand = sign.frames.some((f) => f.other)
+    let otherHand = sign.frames.some((f) => f.other)
       ? this.track({ ...sign, hand: otherSide, frames: sign.frames.map((f) => ({ ...f, hand: f.other ?? null })) }, start, end)
       : null;
+    if (otherHand) hand = this.apart(sign.hand, hand, otherSide, otherHand);
+    hand = this.clear(sign.hand, hand);
+    if (otherHand) otherHand = this.clear(otherSide, otherHand);
 
     return {
       sign, start, end, hand,
@@ -514,14 +570,14 @@ export class SignStage {
           } as unknown as SignData;
           const posed = poseSign(sign, this.surface);
           if (posed.length > 1) {
-            const hand = this.clear(side, steady({
+            const hand = this.clear(side, this.inFront(steady({
               t: posed.map((x) => x.t),
               rows: posed.map((x) => [
                 ...x.position.toArray(),
                 ...x.joints.flatMap((v) => v.toArray()),
                 ...(x.elbow ? x.elbow.toArray() : [NaN, NaN, NaN]),
               ]),
-            }));
+            })));
             parts[side].push({ t0: posed[0].t, t1: posed[posed.length - 1].t, hand });
           }
         }

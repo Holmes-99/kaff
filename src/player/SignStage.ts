@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { withExpression } from "./expressions";
 import { poseSign, type BodySurface } from "./handPose";
 import { ease, sample, smooth, steady, type Track } from "./motion";
-import { Signer } from "./signer";
+import { Signer, SWINGS } from "./signer";
 import { bodySurface } from "./surface";
 import type { Performance, Side, SignData, SignFrame } from "./types";
 
@@ -116,7 +116,47 @@ function handPose(row: number[]) {
     wrist: vec(0),
     joints: Array.from({ length: 21 }, (_, k) => vec(3 + k * 3)),
     elbow: Number.isNaN(row[66]) ? null : vec(66),
+    swing: row[69] ?? 0,
+    push: row[70] ?? 0,
   };
+}
+
+/** What a radian of elbow swing costs against a unit of arm inside the body. */
+const SWING_COST = 0.04;
+/** What changing the swing costs, per radian, from one frame to the next: it keeps the elbow from jumping. */
+const SWING_CHANGE = 0.25;
+
+/**
+ * The elbow swing for every frame that keeps the arm out of the body, chosen
+ * over the whole track at once (the cheapest path through the swings, frame by
+ * frame), so the elbow moves round the body smoothly instead of flicking.
+ */
+function swingPath(depths: number[][]): number[] {
+  const n = SWINGS.length;
+  const here = (i: number, a: number) => depths[i][a] + SWING_COST * Math.abs(SWINGS[a]);
+  let cost = SWINGS.map((_, a) => here(0, a));
+  const back: Int16Array[] = [];
+  for (let i = 1; i < depths.length; i++) {
+    const from = new Int16Array(n);
+    const next = new Array<number>(n);
+    for (let a = 0; a < n; a++) {
+      let best = Infinity;
+      for (let b = 0; b < n; b++) {
+        const c = cost[b] + SWING_CHANGE * Math.abs(SWINGS[a] - SWINGS[b]);
+        if (c < best) { best = c; from[a] = b; }
+      }
+      next[a] = best + here(i, a);
+    }
+    back.push(from);
+    cost = next;
+  }
+  let a = cost.indexOf(Math.min(...cost));
+  const path = [SWINGS[a]];
+  for (let i = back.length - 1; i >= 0; i--) {
+    a = back[i][a];
+    path.unshift(SWINGS[a]);
+  }
+  return path;
 }
 
 type Ends = Record<"first" | "last" | "readyFirst" | "readyLast", THREE.Quaternion[]>;
@@ -259,14 +299,35 @@ export class SignStage {
     const posed = poseSign(sign, this.surface).filter((p) => p.t >= start && p.t <= end);
     if (posed.length === 0) return null;
     // Tracking jitters from frame to frame, so every track is steadied first.
-    return steady({
+    return this.clear(sign.hand, steady({
       t: posed.map((p) => p.t),
       rows: posed.map((p) => [
         ...p.position.toArray(),
         ...p.joints.flatMap((v) => v.toArray()),
         ...(p.elbow ? p.elbow.toArray() : [NaN, NaN, NaN]),
       ]),
+    }));
+  }
+
+  /**
+   * Plan how the arm stays out of the body over a whole track: the elbow's
+   * swing and how far the hand comes forward, added to every row.
+   */
+  private clear(side: Side, track: Track): Track {
+    const depths = track.rows.map((row) => {
+      this.signer.reach(side, handPose(row));
+      return this.signer.clearance(side, this.surface);
     });
+    const swings = smooth({ t: track.t, rows: swingPath(depths).map((a) => [a]) }, 2).rows.map((r) => r[0]);
+    const needed = track.rows.map((row, i) => {
+      this.signer.reach(side, handPose(row));
+      return this.signer.pushNeeded(side, this.surface, swings[i]);
+    });
+    // Smoothed, but never below what a frame needs nearby.
+    const held = needed.map((_, i) => Math.max(...needed.slice(Math.max(0, i - 3), i + 4)));
+    const pushes = smooth({ t: track.t, rows: held.map((x) => [x]) }, 2).rows.map((r) => r[0]);
+    this.signer.relax(side);
+    return { t: track.t, rows: track.rows.map((row, i) => [...row.slice(0, 69), swings[i], pushes[i]]) };
   }
 
   /** The arm at the first and last moment of a track, and the same partly lowered. */
@@ -453,14 +514,14 @@ export class SignStage {
           } as unknown as SignData;
           const posed = poseSign(sign, this.surface);
           if (posed.length > 1) {
-            const hand = steady({
+            const hand = this.clear(side, steady({
               t: posed.map((x) => x.t),
               rows: posed.map((x) => [
                 ...x.position.toArray(),
                 ...x.joints.flatMap((v) => v.toArray()),
                 ...(x.elbow ? x.elbow.toArray() : [NaN, NaN, NaN]),
               ]),
-            });
+            }));
             parts[side].push({ t0: posed[0].t, t1: posed[posed.length - 1].t, hand });
           }
         }
@@ -804,10 +865,6 @@ export class SignStage {
 
   render() {
     // Eye contact: the eyes find the camera after every pose change.
-    if (this.signer && this.surface) {
-      this.signer.keepOut("right", this.surface);
-      this.signer.keepOut("left", this.surface);
-    }
     this.signer?.lookAt(this.camera.position);
     this.renderer.render(this.scene, this.camera);
     this.dirty = false;

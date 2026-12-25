@@ -22,15 +22,22 @@ const STILL = 0.35;
 /**
  * Sign along on camera. Each time the learner raises their hand, signs and
  * holds or lowers it, Kaff says which of the signs they know it looked like,
- * and what to fix when it isn't the one asked for.
+ * and what to fix when it isn't the one asked for. `onResult` hears every try;
+ * `startOn` opens the camera straight away (the learner already turned it on).
  */
-export function CameraCoach({ target, options }: { target: SignInfo; options: SignInfo[] }) {
-  const [on, setOn] = useState(false);
+export function CameraCoach({ target, options, onResult, startOn = false, onStart }: {
+  target: SignInfo;
+  options: SignInfo[];
+  onResult?: (right: boolean) => void;
+  startOn?: boolean;
+  onStart?: () => void;
+}) {
+  const [on, setOn] = useState(startOn);
   return on
-    ? <CameraOn target={target} options={options} onClose={() => setOn(false)} />
+    ? <CameraOn target={target} options={options} onResult={onResult} onClose={() => setOn(false)} />
     : (
       <div className="coach-off">
-        <button type="button" className="coach-start" onClick={() => setOn(true)}>
+        <button type="button" className="coach-start" onClick={() => { setOn(true); onStart?.(); }}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="5" width="11" height="10" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M13 9l5-3v8l-5-3z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
           Try it on camera
         </button>
@@ -39,7 +46,14 @@ export function CameraCoach({ target, options }: { target: SignInfo; options: Si
     );
 }
 
-function CameraOn({ target, options, onClose }: { target: SignInfo; options: SignInfo[]; onClose: () => void }) {
+function CameraOn({ target, options, onResult, onClose }: {
+  target: SignInfo;
+  options: SignInfo[];
+  onResult?: (right: boolean) => void;
+  onClose: () => void;
+}) {
+  const report = useRef(onResult);
+  report.current = onResult;
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<Status>({ kind: "starting" });
@@ -78,6 +92,7 @@ function CameraOn({ target, options, onClose }: { target: SignInfo; options: Sig
       const best = ranked[0];
       const right = best.id === target.id && score.cost < CLOSE_ENOUGH;
       setStatus({ kind: "result", score, best, right });
+      report.current?.(right);
       showingUntil = now + 3200;
     };
 
@@ -195,9 +210,9 @@ function feedback(s: Extract<Status, { kind: "result" }>, target: SignInfo, name
   const worst = [shape / 0.35, facing / 0.5, place / 0.6];
   const fix = worst.indexOf(Math.max(...worst));
   const hint = fix === 0
-    ? kind === "sign" ? "Check your handshape against hers in Hand view." : `Check the handshape: ${target.note ?? ""}`
-    : fix === 1 ? "Turn your palm to face the way hers does."
-    : "Move your hand to where hers is.";
+    ? kind === "sign" ? "Check your handshape against the signer's in Hand view." : `Check the handshape: ${target.note ?? ""}`
+    : fix === 1 ? "Turn your palm to face the way the signer's does."
+    : "Move your hand to where the signer's is.";
   if (s.best.id === target.id) return `Nearly. ${hint}`;
   return `That looked more like ${name(s.best.id)}. ${hint}`;
 }

@@ -3,6 +3,8 @@ import {
   LESSONS, PHRASES, phraseOf, quizItems, shuffle, spoken, startHint, type Lesson as LessonData,
 } from "./course";
 import type { SignData, SignInfo } from "./player/types";
+import { CameraCoach } from "./camera/CameraCoach";
+import { cameraChoice, chooseCamera } from "./camera/choice";
 import { Player } from "./Player";
 import { Say } from "./Say";
 import { loadSign } from "./signs";
@@ -15,7 +17,9 @@ type Step =
   | { kind: "check"; item: string; shown: string }
   /** Tap a phrase's signs into ASL order. */
   | { kind: "order"; item: string; tiles: string[] }
-  | { kind: "quiz"; item: string; options: string[] };
+  | { kind: "quiz"; item: string; options: string[] }
+  /** Your turn: sign it to the camera. */
+  | { kind: "sign"; item: string };
 
 function quiz(item: string, pool: string[]): Step {
   const others = shuffle(pool.filter((s) => s !== item)).slice(0, 2);
@@ -43,9 +47,12 @@ function order(item: string): Step {
  */
 type Kind = (id: string) => string;
 
+/** Tries on camera before a learner may go on without getting it. */
+const SIGN_TRIES = 3;
+
 const REVIEW_SIZE = 12;
 
-function buildSteps(lesson: LessonData, learned: string[], allSigns: string[], kindOf: Kind): Step[] {
+function buildSteps(lesson: LessonData, learned: string[], allSigns: string[], kindOf: Kind, camera: boolean): Step[] {
   const own = quizItems(lesson);
   const met = [...new Set([...own, ...learned])];
   const alike = (pool: string[], item: string) => pool.filter((x) => kindOf(x) === kindOf(item));
@@ -54,7 +61,9 @@ function buildSteps(lesson: LessonData, learned: string[], allSigns: string[], k
     return pool.length >= 2 ? pool : alike(allSigns, item);
   };
   const steps: Step[] = [
-    ...lesson.signs.flatMap((item) => [{ kind: "meet", item }, check(item, toCheck(item))] as Step[]),
+    // Meet it, tell it apart, then sign it yourself.
+    ...lesson.signs.flatMap((item) => [{ kind: "meet", item }, check(item, toCheck(item)),
+      ...(camera ? [{ kind: "sign", item }] : [])] as Step[]),
     ...(lesson.phrases ?? []).flatMap((item) => [{ kind: "phrase", item }, order(item)] as Step[]),
   ];
   // Wrong choices are the same kind of thing. They come from what was met so
@@ -84,7 +93,12 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
     const group = index.find((s) => s.id === id)?.group;
     return group === "Letters" ? "letter" : group === "Numbers" ? "number" : "sign";
   };
-  const [steps, setSteps] = useState<Step[]>(() => buildSteps(lesson, learned, allSigns, kindOf));
+  const [steps, setSteps] = useState<Step[]>(() =>
+    buildSteps(lesson, learned, allSigns, kindOf, cameraChoice() !== "later"));
+  /** On a Your turn step: tries so far, and whether one was right. */
+  const [tries, setTries] = useState(0);
+  const [signed, setSigned] = useState(false);
+  const [cameraOn, setCameraOn] = useState(() => cameraChoice() === "on");
   const [at, setAt] = useState(0);
   /** The chosen option in a quiz, or "yes" / "no" in a check. */
   const [picked, setPicked] = useState<string | null>(null);
@@ -122,7 +136,18 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
   const next = () => {
     setPicked(null);
     setBuilt([]);
+    setTries(0);
+    setSigned(false);
     setAt((n) => n + 1);
+  };
+
+  /** "Can't use the camera now": no Your turn steps for an hour. */
+  const skipCamera = () => {
+    chooseCamera("later");
+    setCameraOn(false);
+    setTries(0);
+    setSigned(false);
+    setSteps((list) => list.filter((s, i) => i < at || s.kind !== "sign"));
   };
 
   /** A wrong answer comes back at the end of the lesson, freshly mixed. */
@@ -137,8 +162,10 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
 
   const answered = step.kind === "order"
     ? built.length === step.tiles.length
+    : step.kind === "sign" ? signed || tries >= SIGN_TRIES
     : picked !== null;
   const correct = !answered ? false
+    : step.kind === "sign" ? signed
     : step.kind === "quiz" ? picked === step.item
     : step.kind === "check" ? (picked === "yes") === (step.shown === step.item)
     : step.kind === "order" ? built.map((i) => step.tiles[i]).join() === phrase!.signs.join()
@@ -183,6 +210,7 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
     phrase: `New phrase: “${label(step.item)}”`,
     check: `Is this ${label(step.item)}?`,
     order: `Put “${label(step.item)}” in ASL order`,
+    sign: `Your turn: sign ${label(step.item)}`,
     quiz: phrase ? "What does this phrase mean?" : kindOf(step.item) === "sign" ? "What does this sign mean?"
       : `Which ${kindOf(step.item)} is this?`,
   }[step.kind];
@@ -195,9 +223,15 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
         step.shown === step.item ? "." : `, not ${label(step.item)}.`}`
     : step.kind === "order"
       ? correct ? "Correct!" : `Not quite. In ASL it's ${gloss(step.item)}.`
+    : step.kind === "sign"
+      ? correct ? "You signed it!" : `Keep practising ${label(step.item)}: it's in Practice whenever you want it.`
     : correct ? "Correct!" : `Not quite. This is “${label(step.item)}”.`;
   const first = signs?.[0];
-  const asks = step.kind === "quiz" || step.kind === "check" || step.kind === "order";
+  const asks = step.kind === "quiz" || step.kind === "check" || step.kind === "order" || step.kind === "sign";
+  const info = index.find((s) => s.id === step.item);
+  // On camera, a try is matched against the signs of the same kind met so far.
+  const met = new Set([...quizItems(lesson), ...learned]);
+  const rivals = index.filter((s) => met.has(s.id) && kindOf(s.id) === kindOf(step.item));
 
   return (
     <main className="lesson">
@@ -226,6 +260,10 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
       {step.kind === "order" && (
         <p className="step-note">Watch, then tap the signs in the order they come.</p>
       )}
+      {step.kind === "sign" && (
+        <p className="step-note">Sign it to your camera, then hold your hand still or lower it. Watch the
+          signer again any time.</p>
+      )}
 
       {failed
         ? <p className="stage-message" role="alert">This couldn't load. Check your connection.</p>
@@ -234,6 +272,21 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
           // Heard while learning a sign or phrase, never while it is being tested.
           voice={step.kind === "phrase" ? phrase?.signs.map((id) => spoken(signLabel(id)))
             : step.kind === "meet" ? [english(step.item)] : undefined} />}
+
+      {step.kind === "sign" && info && (
+        <div className="your-turn">
+          <CameraCoach key={`${at}-${step.item}`} target={info} options={rivals} startOn={cameraOn}
+            onStart={() => { chooseCamera("on"); setCameraOn(true); }}
+            onResult={(right) => {
+              if (answered) return;
+              if (right) setSigned(true);
+              else setTries((n) => n + 1);
+            }} />
+          {!answered && (
+            <button type="button" className="skip-camera" onClick={skipCamera}>Can't use the camera now</button>
+          )}
+        </div>
+      )}
 
       {step.kind === "quiz" && (
         <div className="choices" role="group" aria-label="Choose an answer">

@@ -3,8 +3,8 @@ import { FINGERS, FINGER_NAMES, palmTurn, restJoints, useRestHand, type BodySurf
 import rest from "./hand-rest.json";
 import type { Side } from "./types";
 
-// The signer is a cartoon character built in cartoon.ts. Its skeleton uses
-// 3ds Max Biped names, which also fit models made with tools/build_signer.py.
+// The signer is a Microsoft Rocketbox avatar (MIT licence) prepared by
+// tools/build_signer.py. Its skeleton uses 3ds Max Biped names.
 
 const v = () => new THREE.Vector3();
 
@@ -105,7 +105,7 @@ export class Signer {
   private faceMax = FACE_MAX;
   private chest: Joint | null;
   private morphs: { mesh: THREE.Mesh; index: Map<string, number> }[] = [];
-  /** A face drawn in code (cartoon.ts) instead of shape keys. */
+  /** A face drawn in code instead of shape keys, if the model brings one. */
   private faceRig: ((values: Record<string, number>, blink: number) => void) | null = null;
 
   constructor(model: THREE.Object3D) {

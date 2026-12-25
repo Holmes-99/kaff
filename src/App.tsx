@@ -124,8 +124,9 @@ export function App() {
             signers. No sign has been checked by a fluent Deaf signer yet, so use it alongside
             a teacher.</p>
           <p>Signs from <a href="https://signdata.cc.gatech.edu/view/datasets/popsign_v1_0/index.html">PopSign v1.0</a> by
-            Georgia Tech (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). The
-            signers are cartoon characters drawn for Kaff. Fonts Lemonada and Readex Pro (SIL OFL).</p>
+            Georgia Tech (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). Signers
+            from <a href="https://github.com/microsoft/Microsoft-Rocketbox">Microsoft Rocketbox</a> (MIT).
+            Fonts Lemonada and Readex Pro (SIL OFL).</p>
           <p>Privacy: Kaff has no accounts and no tracking. Your progress stays in this browser.
             Songs play from YouTube (youtube-nocookie.com) only after you press Play the song.</p>
         </footer>

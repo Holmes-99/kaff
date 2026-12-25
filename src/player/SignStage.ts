@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { buildCartoon } from "./cartoon";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { withExpression } from "./expressions";
 import { poseSign, type BodySurface } from "./handPose";
 import { ease, sample, smooth, steady, type Track } from "./motion";
@@ -226,9 +226,8 @@ export class SignStage {
     this.scene.add(key, key.target, rim, front);
   }
 
-  /** Put a signer on the stage: one of the cartoon looks in cartoon.ts. */
-  async load(look: string): Promise<void> {
-    const model = buildCartoon(look);
+  async load(url: string): Promise<void> {
+    const { scene: model } = await new GLTFLoader().loadAsync(url);
     this.signer = new Signer(model);
     this.scene.add(this.signer.root);
     this.surface = bodySurface(this.signer.meshes);

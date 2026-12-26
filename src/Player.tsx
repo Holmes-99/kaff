@@ -73,13 +73,15 @@ function readPath() {
  * The movement always comes from the clock, so a slow device drops frames
  * instead of stretching the sign.
  */
-export function Player({ signs, speed: startSpeed = "medium", controls = true, captions, voice, music, label }: {
+export function Player({ signs, speed: startSpeed = "medium", controls = true, tips = true, captions, voice, music, label }: {
   /** One sign, or the signs of a phrase in order. */
   signs: SignData[] | null;
   /** The speed each new step starts at. The learner can change it. */
   speed?: Speed;
   /** Show the view, speed and path buttons. */
   controls?: boolean;
+  /** Show how to make each sign, with its name. Off while it is being guessed. */
+  tips?: boolean;
   /** What a screen reader hears, e.g. "The signer is signing a word". */
   label: string;
   /** One word per sign. Shown over the stage as she signs; tap one to go back to it. */
@@ -280,7 +282,7 @@ export function Player({ signs, speed: startSpeed = "medium", controls = true, c
 
   const shown = ready && (signs !== null || !!whole);
   // How to make the sign she is on, in a few words. With a song, only while its word is sung.
-  const tip = controls && shown && live && signs ? TIPS[signs[Math.max(0, on)]?.id ?? ""] : undefined;
+  const tip = tips && controls && shown && live && signs ? TIPS[signs[Math.max(0, on)]?.id ?? ""] : undefined;
   return (
     <div className="player">
       <div className="stage" ref={frameRef}>

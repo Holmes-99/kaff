@@ -27,7 +27,7 @@ export function Path({ done, index, onStart }: {
               const isCurrent = current?.id === lesson.id;
               const state = isDone ? "done" : isCurrent ? "current" : "locked";
               const items = [...lesson.signs.map(label), ...(lesson.phrases ?? []).map((p) => phraseOf(p)?.english ?? p)];
-              const detail = items.length > 0 ? items.join(", ") : "Quiz on this unit";
+              const detail = lesson.talk ? "A conversation" : items.length > 0 ? items.join(", ") : "Quiz on this unit";
               return (
                 <li key={lesson.id} data-state={state} data-id={lesson.id}>
                   <button type="button" className="stone" disabled={state === "locked"}

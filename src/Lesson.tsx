@@ -5,6 +5,7 @@ import {
 import type { SignData, SignInfo } from "./player/types";
 import { CameraCoach } from "./camera/CameraCoach";
 import { cameraChoice, chooseCamera } from "./camera/choice";
+import { remember } from "./memory";
 import { Player } from "./Player";
 import { Say } from "./Say";
 import { loadSign } from "./signs";
@@ -70,8 +71,21 @@ type Kind = (id: string) => string;
 const SIGN_TRIES = 3;
 
 const REVIEW_SIZE = 12;
+/** In a spaced review: signs also signed on camera. */
+const REVIEW_SIGNED = 4;
 
-function buildSteps(lesson: LessonData, learned: string[], allSigns: string[], kindOf: Kind, camera: boolean): Step[] {
+function buildSteps(lesson: LessonData, learned: string[], allSigns: string[], kindOf: Kind, camera: boolean,
+  review?: string[]): Step[] {
+  if (review) {
+    // What is due: recognise each one, and sign a few of the signs yourself.
+    const pool = (item: string) => {
+      const same = learned.filter((x) => kindOf(x) === kindOf(item));
+      return same.length >= 3 ? same : [...allSigns, ...PHRASES.map((p) => p.id)].filter((x) => kindOf(x) === kindOf(item));
+    };
+    let signed = 0;
+    return review.flatMap((item): Step[] => [quiz(item, pool(item)),
+      ...(camera && !phraseOf(item) && signed++ < REVIEW_SIGNED ? [{ kind: "sign", item } as Step] : [])]);
+  }
   const talk = lesson.talk ? talkOf(lesson.talk) : undefined;
   if (talk) {
     // Line by line: understand theirs, build yours, and sign a one-sign reply.
@@ -104,8 +118,10 @@ function buildSteps(lesson: LessonData, learned: string[], allSigns: string[], k
   return [...steps, ...shuffle([...asked, ...older]).map((s) => quiz(s, choices(s)))];
 }
 
-export function Lesson({ lesson, index, learned, onFinish, onClose }: {
+export function Lesson({ lesson, review, index, learned, onFinish, onClose }: {
   lesson: LessonData;
+  /** A spaced review of these items, instead of the lesson's own. */
+  review?: string[];
   index: SignInfo[];
   /** Signs and phrases from lessons already done. */
   learned: string[];
@@ -119,7 +135,9 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
     return group === "Letters" ? "letter" : group === "Numbers" ? "number" : "sign";
   };
   const [steps, setSteps] = useState<Step[]>(() =>
-    buildSteps(lesson, learned, allSigns, kindOf, cameraChoice() !== "later"));
+    buildSteps(lesson, learned, allSigns, kindOf, cameraChoice() !== "later", review));
+  /** What this lesson asks about. */
+  const own = review ?? quizItems(lesson);
   /** On a Your turn step: tries so far, and whether one was right. */
   const [tries, setTries] = useState(0);
   const [signed, setSigned] = useState(false);
@@ -169,7 +187,7 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
   /** A wrong answer comes back at the end of the lesson, freshly mixed. */
   const missed = () => {
     setMistakes((n) => n + 1);
-    const pool = [...new Set([...quizItems(lesson), ...learned])].filter((x) => kindOf(x) === kindOf(step.item));
+    const pool = [...new Set([...own, ...learned])].filter((x) => kindOf(x) === kindOf(step.item));
     const retry: Step = step.kind === "quiz" || step.kind === "hear" ? { ...step, options: shuffle(step.options) }
       : step.kind === "say" ? say(talk!, lineNo)
       : step.kind === "check" ? check(step.item, pool.length >= 2 ? pool : allSigns.filter((x) => kindOf(x) === kindOf(step.item)))
@@ -214,6 +232,7 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
     const right = step.kind === "quiz" ? option === step.item
       : step.kind === "hear" ? option === line!.english
       : (option === "yes") === (step.shown === step.item);
+    if (step.kind !== "hear") remember(step.item, right);
     if (!right) missed();
   };
 
@@ -222,7 +241,10 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
     const now = [...built, tile];
     setBuilt(now);
     const want = step.kind === "say" ? line!.signs : phrase!.signs;
-    if (now.length === want.length && now.map((i) => step.tiles[i]).join() !== want.join()) missed();
+    if (now.length !== want.length) return;
+    const right = now.map((i) => step.tiles[i]).join() === want.join();
+    if (step.kind === "order") remember(step.item, right);
+    if (!right) missed();
   };
 
   if (finished) {
@@ -231,15 +253,17 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
     return (
       <main className="lesson-done">
         <h1 ref={headingRef} tabIndex={-1}>Lesson complete</h1>
-        {lesson.talk
+        {review
+          ? <p>You reviewed {review.length} {review.length === 1 ? "sign" : "signs and phrases"}. They'll come back when you're about to forget them.</p>
+          : lesson.talk
           ? <p>You held a conversation in ASL.</p>
           : newItems.length > 0
           ? <p>New: {newItems.join(", ")}.</p>
-          : <p>You reviewed {Math.min(REVIEW_SIZE, quizItems(lesson).length)} of this unit's signs and phrases.</p>}
+          : <p>You reviewed {Math.min(REVIEW_SIZE, own.length)} of this unit's signs and phrases.</p>}
         <p className="quiet">{mistakes === 0 ? "No mistakes."
           : `${mistakes} wrong ${mistakes === 1 ? "answer" : "answers"}, each one asked again until you got it.`}</p>
         <button type="button" className="primary" onClick={onFinish}>
-          {nextLesson ? "Continue" : "Finish the course"}
+          {review || nextLesson ? "Continue" : "Finish the course"}
         </button>
       </main>
     );
@@ -277,7 +301,7 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
     || step.kind === "hear" || step.kind === "say";
   const info = index.find((s) => s.id === step.item);
   // On camera, a try is matched against the signs of the same kind met so far.
-  const met = new Set([...quizItems(lesson), ...learned]);
+  const met = new Set([...own, ...learned]);
   const rivals = index.filter((s) => met.has(s.id) && kindOf(s.id) === kindOf(step.item));
 
   return (
@@ -346,8 +370,8 @@ export function Lesson({ lesson, index, learned, onFinish, onClose }: {
             onStart={() => { chooseCamera("on"); setCameraOn(true); }}
             onResult={(right) => {
               if (answered) return;
-              if (right) setSigned(true);
-              else setTries((n) => n + 1);
+              if (right) { setSigned(true); remember(step.item, true); }
+              else setTries((n) => { if (n + 1 >= SIGN_TRIES) remember(step.item, false); return n + 1; });
             }} />
           {!answered && (
             <button type="button" className="skip-camera" onClick={skipCamera}>Can't use the camera now</button>

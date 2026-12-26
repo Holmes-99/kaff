@@ -2,8 +2,10 @@ import { currentLesson, phraseOf, UNITS } from "./course";
 import type { SignInfo } from "./player/types";
 
 /** The course, top to bottom. Done lessons can be redone; later ones stay locked. */
-export function Path({ done, index, onStart }: {
+export function Path({ done, index, due, onStart }: {
   done: string[];
+  /** Learned signs and phrases due for review. */
+  due: number;
   index: SignInfo[];
   onStart: (lessonId: string) => void;
 }) {
@@ -16,6 +18,11 @@ export function Path({ done, index, onStart }: {
       <div className="path-intro">
         <h1>{done.length === 0 ? "Start with your first sign" : current ? "Keep going" : "Course complete"}</h1>
         <p className="quiet">{done.length} of {total} lessons done. Each lesson takes about 3 minutes.</p>
+        {due > 0 && (
+          <a className="review-due" href="#/review">
+            <strong>Review</strong> {due === 1 ? "1 sign is" : `${Math.min(due, 10)} signs are`} due to practise again
+          </a>
+        )}
       </div>
 
       {UNITS.map((unit, u) => (

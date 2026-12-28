@@ -18,6 +18,8 @@ export interface Features {
   facing: number[];
   /** Middle of the hand relative to the face, in face heights. */
   place: [number, number];
+  /** Which way the hand is moving, as a share of its usual speed in that sign. */
+  motion?: [number, number];
 }
 
 const FINGERS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
@@ -64,18 +66,41 @@ export function features(hand: TrackedHand): Features {
   return { shape, facing: [...normal, ...up], place: [x, y] };
 }
 
-/** How different two moments are, in each of the three parts. */
-function apart(a: Features, b: Features): [number, number, number] {
+/** How different two moments are: handshape, facing, place and movement. */
+function apart(a: Features, b: Features): [number, number, number, number] {
   let s = 0;
   for (let i = 0; i < a.shape.length; i++) s += Math.abs(a.shape[i] - b.shape[i]);
   let f = 0;
   for (let i = 0; i < 6; i++) f += (a.facing[i] - b.facing[i]) ** 2;
   const l = Math.hypot(a.place[0] - b.place[0], a.place[1] - b.place[1]);
-  return [s / a.shape.length, Math.sqrt(f / 2), l];
+  const ma = a.motion ?? [0, 0], mb = b.motion ?? [0, 0];
+  return [s / a.shape.length, Math.sqrt(f / 2), l, Math.min(2, Math.hypot(ma[0] - mb[0], ma[1] - mb[1]))];
 }
 
-/** How much each part counts. A wrong handshape matters most; place is forgiving. */
-const WEIGHT: [number, number, number] = [1.6, 0.8, 0.45];
+/**
+ * How much each part counts. A wrong handshape matters most; place is forgiving.
+ * Movement tells apart signs made in the same place, like HAPPY (brushing up) and MY.
+ */
+const WEIGHT = [1.6, 0.8, 0.45, 0.4];
+
+/** Below this speed (face heights per moment) a hand counts as still, not as moving slowly. */
+const STILL_SPEED = 0.05;
+
+/** Add which way the hand moves at each moment, measured against its usual speed in the sign. */
+function withMotion(frames: Features[]): Features[] {
+  const n = frames.length;
+  if (n < 3) return frames;
+  const step = (i: number, j: number): [number, number] =>
+    [frames[j].place[0] - frames[i].place[0], frames[j].place[1] - frames[i].place[1]];
+  let total = 0;
+  for (let i = 1; i < n; i++) total += Math.hypot(...step(i - 1, i));
+  const usual = Math.max(total / (n - 1), STILL_SPEED);
+  return frames.map((f, i) => {
+    const [dx, dy] = step(Math.max(0, i - 1), Math.min(n - 1, i + 1));
+    const k = (i === 0 || i === n - 1 ? 1 : 0.5) / usual;
+    return { ...f, motion: [dx * k, dy * k] };
+  });
+}
 
 /** At most this many moments are compared, evenly spread, to keep it quick. */
 const SAMPLES = 24;
@@ -113,28 +138,35 @@ export interface Score {
   id: string;
   /** Lower is closer. */
   cost: number;
+  /** Above this, a try isn't counted as the sign even when it is the closest. */
+  limit: number;
   /** The average difference in handshape, facing and place along the best match. */
   parts: [number, number, number];
 }
 
 /**
  * Compare a try with a recorded sign. A sign that moves is matched along its
- * whole path. A held one (most letters) is matched against how the try ended,
- * where the learner held their hand still.
+ * whole path, and with its direction of movement; the try may start before the
+ * sign and end after it (the hand coming up and going down). A held one (most
+ * letters) is matched against how the try ended, where the learner held their
+ * hand still.
  */
 export function compare(attempt: Features[], ref: Reference): Score {
-  const a = ref.moving ? spread(attempt) : spread(attempt.slice(-Math.max(3, Math.round(attempt.length / 3))), 8);
-  const b = ref.moving ? ref.frames : spread(ref.frames.slice(Math.floor(ref.frames.length / 3)), 8);
+  const open = ref.moving;
+  const a = open ? withMotion(spread(attempt)) : spread(attempt.slice(-Math.max(3, Math.round(attempt.length / 3))), 8);
+  const b = open ? withMotion(ref.frames) : spread(ref.frames.slice(Math.floor(ref.frames.length / 3)), 8);
   const n = a.length, m = b.length;
   const INF = Infinity;
   const cost = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(INF));
   const steps = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
-  const sums = Array.from({ length: n + 1 }, () => Array.from({ length: m + 1 }, () => [0, 0, 0] as [number, number, number]));
+  const sums = Array.from({ length: n + 1 }, () => Array.from({ length: m + 1 }, () => [0, 0, 0]));
   cost[0][0] = 0;
+  // Frames before the sign starts are skipped for free.
+  if (open) for (let i = 1; i <= n; i++) cost[i][0] = 0;
   for (let i = 1; i <= n; i++) {
     for (let j = 1; j <= m; j++) {
       const d = apart(a[i - 1], b[j - 1]);
-      const here = d[0] * WEIGHT[0] + d[1] * WEIGHT[1] + d[2] * WEIGHT[2];
+      const here = d[0] * WEIGHT[0] + d[1] * WEIGHT[1] + d[2] * WEIGHT[2] + d[3] * WEIGHT[3];
       let best = cost[i - 1][j - 1], from: [number, number] = [i - 1, j - 1];
       if (cost[i - 1][j] < best) { best = cost[i - 1][j]; from = [i - 1, j]; }
       if (cost[i][j - 1] < best) { best = cost[i][j - 1]; from = [i, j - 1]; }
@@ -144,9 +176,18 @@ export function compare(attempt: Features[], ref: Reference): Score {
       sums[i][j] = [s[0] + d[0], s[1] + d[1], s[2] + d[2]];
     }
   }
-  const k = steps[n][m] || 1;
-  const s = sums[n][m];
-  return { id: ref.id, cost: cost[n][m] / k, parts: [s[0] / k, s[1] / k, s[2] / k] };
+  // So are frames after it ends, as long as at least half the try is the sign.
+  let end = n;
+  if (open) {
+    let best = Infinity;
+    for (let i = Math.ceil(n / 2); i <= n; i++) {
+      const v = cost[i][m] / (steps[i][m] || 1);
+      if (v < best && steps[i][m] >= Math.max(m, n / 2)) { best = v; end = i; }
+    }
+  }
+  const k = steps[end][m] || 1;
+  const s = sums[end][m];
+  return { id: ref.id, cost: cost[end][m] / k, limit: open ? CLOSE_ENOUGH_MOVING : CLOSE_ENOUGH, parts: [s[0] / k, s[1] / k, s[2] / k] };
 }
 
 /** Best guesses first. Each try is read as both hands, so left-handed learners are matched too. */
@@ -161,5 +202,12 @@ export function rank(attempt: TrackedHand[], refs: Reference[]): Score[] {
     .sort((p, q) => p.cost - q.cost);
 }
 
-/** Above this, a try isn't counted as the sign even when it is the closest. */
+/** Above this, a held sign isn't counted as right even when it is the closest. */
 export const CLOSE_ENOUGH = 0.75;
+
+/**
+ * The same for a sign that moves. Its cost also counts movement, so it runs
+ * higher: this passes 9 in 10 correct tries by real signers (half of the
+ * PopSign test signers; the other half were kept to check it).
+ */
+export const CLOSE_ENOUGH_MOVING = 1.15;

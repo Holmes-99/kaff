@@ -121,10 +121,11 @@ export function Home({ done }: { done: string[]; index: SignInfo[] }) {
           {UNITS.map((u) => {
             const signs = u.lessons.flatMap((l) => l.signs).length;
             const said = u.lessons.flatMap((l) => l.phrases ?? []).length;
+            const talks = u.lessons.filter((l) => l.talk).length;
             return (
               <li key={u.title}>
                 <strong>{u.title}</strong>
-                <span>{signs} signs{said > 0 ? `, ${said} ${said === 1 ? "phrase" : "phrases"}` : ""}</span>
+                <span>{signs} signs{said > 0 ? `, ${said} ${said === 1 ? "phrase" : "phrases"}` : ""}{talks > 0 ? `, ${talks} ${talks === 1 ? "conversation" : "conversations"}` : ""}</span>
               </li>
             );
           })}

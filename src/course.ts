@@ -12,6 +12,89 @@ export interface Lesson {
   signs: string[];
   /** New phrases, by id. */
   phrases?: string[];
+  /** A conversation to take part in, by id. */
+  talk?: string;
+}
+
+/**
+ * A short conversation. The signer says a line and the learner shows they
+ * understood; then the learner replies, by putting signs in order and, for a
+ * one-sign reply, by signing it on camera. Only signs taught earlier are used.
+ */
+export interface Talk {
+  id: string;
+  title: string;
+  lines: TalkLine[];
+}
+
+export interface TalkLine {
+  who: "them" | "you";
+  signs: string[];
+  english: string;
+  /** Shown with the line: a point of grammar. */
+  note?: string;
+  /** Extra tiles that don't belong in the reply. */
+  extra?: string[];
+}
+
+const ASKS = "A yes/no question: the eyebrows go up, and there is no extra sign for it.";
+
+export const TALKS: Talk[] = [
+  { id: "talk-hi", title: "Talk: Hi there", lines: [
+    { who: "them", signs: ["hello"], english: "Hi!" },
+    { who: "you", signs: ["hello"], english: "Hi!", extra: ["bye", "please"] },
+    { who: "them", signs: ["happy"], english: "Are you happy?", note: ASKS },
+    { who: "you", signs: ["fine"], english: "I'm fine.", extra: ["sorry", "please"] },
+    { who: "them", signs: ["thank-you", "bye"], english: "Thanks, bye!" },
+    { who: "you", signs: ["bye"], english: "Bye!", extra: ["hello", "thank-you"] },
+  ] },
+  { id: "talk-family", title: "Talk: My family", lines: [
+    { who: "them", signs: ["my", "grandma", "happy"], english: "My grandma is happy.",
+      note: "No sign for \"is\": the person, then how they are." },
+    { who: "you", signs: ["my", "grandpa", "happy"], english: "My grandpa is happy.", extra: ["girl", "sorry"] },
+    { who: "them", signs: ["we", "happy"], english: "We're happy!" },
+    { who: "you", signs: ["thank-you", "bye"], english: "Thanks, bye!", extra: ["hello", "we"] },
+  ] },
+  { id: "talk-food", title: "Talk: Hungry?", lines: [
+    { who: "them", signs: ["hungry"], english: "Are you hungry?", note: ASKS },
+    { who: "you", signs: ["thirsty"], english: "I'm thirsty.", extra: ["hungry", "food"] },
+    { who: "them", signs: ["water"], english: "Water?", note: ASKS },
+    { who: "you", signs: ["water", "please"], english: "Water, please.", extra: ["milk", "food"] },
+    { who: "them", signs: ["drink"], english: "Drink!" },
+    { who: "you", signs: ["thank-you"], english: "Thank you!", extra: ["please", "sorry"] },
+  ] },
+  { id: "talk-where", title: "Talk: Where is Grandpa?", lines: [
+    { who: "them", signs: ["grandpa", "where"], english: "Where is Grandpa?",
+      note: "WHERE comes at the end, with the eyebrows down." },
+    { who: "you", signs: ["grandpa", "outside"], english: "Grandpa is outside.", extra: ["home", "where"] },
+    { who: "them", signs: ["mom", "where"], english: "Where is Mom?" },
+    { who: "you", signs: ["mom", "home"], english: "Mom is at home.", extra: ["outside", "dad"] },
+  ] },
+  { id: "talk-colour", title: "Talk: Is that red?", lines: [
+    { who: "them", signs: ["that", "red"], english: "Is that red?", note: ASKS },
+    { who: "you", signs: ["no", "that", "blue"], english: "No, that's blue.", extra: ["red", "green"] },
+    { who: "them", signs: ["that", "black"], english: "Is that black?" },
+    { who: "you", signs: ["no", "that", "brown"], english: "No, that's brown.", extra: ["black", "orange"] },
+  ] },
+  { id: "talk-pets", title: "Talk: Cats and dogs", lines: [
+    { who: "them", signs: ["my", "cat", "cute"], english: "My cat is cute." },
+    { who: "you", signs: ["my", "dog", "cute"], english: "My dog is cute.", extra: ["cat", "mad"] },
+    { who: "them", signs: ["dog", "happy"], english: "Is the dog happy?", note: ASKS },
+    { who: "you", signs: ["not", "happy"], english: "Not happy.", extra: ["like", "cute"],
+      note: "NOT comes first, with a small head shake." },
+  ] },
+  { id: "talk-later", title: "Talk: See you tomorrow", lines: [
+    { who: "them", signs: ["tomorrow", "grandma", "home"], english: "Tomorrow, Grandma will be home.",
+      note: "Time comes first: when, then who, then what." },
+    { who: "you", signs: ["tomorrow", "we", "see", "grandma"], english: "Tomorrow we'll see Grandma.",
+      extra: ["yesterday", "mom"] },
+    { who: "them", signs: ["later"], english: "See you later!" },
+    { who: "you", signs: ["later"], english: "Later!", extra: ["bye", "tomorrow"] },
+  ] },
+];
+
+export function talkOf(id: string): Talk | undefined {
+  return TALKS.find((t) => t.id === id);
 }
 
 /**
@@ -95,6 +178,7 @@ export const UNITS: Unit[] = [
       { id: "manners", title: "Good manners", signs: ["thank-you", "please"], phrases: ["thanks-bye"] },
       { id: "fine", title: "How are you?", signs: ["fine", "happy"] },
       { id: "sorry", title: "Saying sorry", signs: ["sorry"] },
+      { id: "talk-hi", title: "Talk: Hi there", signs: [], talk: "talk-hi" },
       { id: "review-1", title: "Review: greetings", signs: [] },
     ],
   },
@@ -106,6 +190,7 @@ export const UNITS: Unit[] = [
       { id: "my-family", title: "My family", signs: ["my"], phrases: ["my-mom", "my-grandma"] },
       { id: "relatives", title: "Aunts and uncles", signs: ["aunt", "uncle"] },
       { id: "people", title: "People", signs: ["boy", "girl", "he-she", "we"] },
+      { id: "talk-family", title: "Talk: My family", signs: [], talk: "talk-family" },
       { id: "review-2", title: "Review: family", signs: [] },
     ],
   },
@@ -116,6 +201,7 @@ export const UNITS: Unit[] = [
       { id: "food", title: "Food and milk", signs: ["food", "milk"] },
       { id: "asking", title: "Asking for things", signs: [], phrases: ["water-please", "milk-please"] },
       { id: "hungry", title: "Hungry and thirsty", signs: ["hungry", "thirsty"] },
+      { id: "talk-food", title: "Talk: Hungry?", signs: [], talk: "talk-food" },
       { id: "fruit", title: "Coconut and cucumber", signs: ["coconut", "cucumber"] },
       { id: "review-3", title: "Review: food and home", signs: [] },
     ],
@@ -125,6 +211,7 @@ export const UNITS: Unit[] = [
     lessons: [
       { id: "questions", title: "Ask a question", signs: ["where", "why", "no"], phrases: ["where-mom"] },
       { id: "places", title: "Here and there", signs: ["see", "there", "outside"], phrases: ["grandpa-outside"] },
+      { id: "talk-where", title: "Talk: Where is Grandpa?", signs: [], talk: "talk-where" },
       { id: "inside", title: "Inside", signs: ["inside"] },
       { id: "review-4", title: "Review: questions and places", signs: [] },
     ],
@@ -136,6 +223,7 @@ export const UNITS: Unit[] = [
       { id: "warm", title: "Warm colours", signs: ["red", "orange", "brown"] },
       { id: "cool", title: "Cool colours", signs: ["green", "blue", "black"] },
       { id: "that", title: "Point it out", signs: ["that"], phrases: ["that-red"] },
+      { id: "talk-colour", title: "Talk: Is that red?", signs: [], talk: "talk-colour" },
       { id: "review-5", title: "Review: colours", signs: [] },
     ],
   },
@@ -146,6 +234,7 @@ export const UNITS: Unit[] = [
       { id: "nature", title: "Pretty flowers", signs: ["flower", "pretty"] },
       { id: "feelings", title: "Feelings", signs: ["mad", "bad", "yucky"], phrases: ["dad-mad"] },
       { id: "likes", title: "Like and not", signs: ["like", "not"], phrases: ["not-happy"] },
+      { id: "talk-pets", title: "Talk: Cats and dogs", signs: [], talk: "talk-pets" },
       { id: "moods", title: "Sad and smiling", signs: ["sad", "cry", "smile", "dance"], phrases: ["girl-sad"] },
       { id: "afraid", title: "Afraid and alone", signs: ["afraid", "alone"] },
       { id: "review-6", title: "Review: pets and feelings", signs: [] },
@@ -156,6 +245,7 @@ export const UNITS: Unit[] = [
     lessons: [
       { id: "when", title: "Yesterday and tomorrow", signs: ["yesterday", "tomorrow"] },
       { id: "later", title: "Later", signs: ["later", "will"], phrases: ["tomorrow-grandma-home"] },
+      { id: "talk-later", title: "Talk: See you tomorrow", signs: [], talk: "talk-later" },
       { id: "today", title: "Today and this evening", signs: ["today", "evening"] },
       { id: "someday", title: "Someday and forever", signs: ["someday", "sometimes", "forever"] },
       { id: "review-7", title: "Review: time", signs: [] },

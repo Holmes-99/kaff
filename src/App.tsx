@@ -4,6 +4,7 @@ import { currentLesson, LESSONS, readDone, saveDone, unlockedPhrases, unlockedSi
 import { Guide } from "./Guide";
 import { Home } from "./Home";
 import { Lesson } from "./Lesson";
+import { dueItems } from "./memory";
 import { Path } from "./Path";
 import type { SignInfo } from "./player/types";
 import { Practice } from "./Practice";
@@ -12,19 +13,23 @@ import { SONGS, songLesson, songOf } from "./songList";
 import { Songs } from "./Songs";
 
 type Route = { page: "home" } | { page: "path" } | { page: "lesson"; id: string }
-  | { page: "practice"; sign: string | null } | { page: "songs"; id: string | null } | { page: "sing"; id: string };
+  | { page: "review" } | { page: "practice"; sign: string | null } | { page: "songs"; id: string | null } | { page: "sing"; id: string };
 
 function readRoute(): Route {
   const [page, id] = location.hash.replace(/^#\/?/, "").split("/");
   if (page === "lesson" && id) return { page: "lesson", id };
   if (page === "practice") return { page: "practice", sign: id ?? null };
   if (page === "learn") return { page: "path" };
+  if (page === "review") return { page: "review" };
   if (page === "songs") return { page: "songs", id: id ?? null };
   if (page === "sing" && id) return { page: "sing", id };
   return { page: "home" };
 }
 
 const go = (hash: string) => { location.hash = hash; };
+
+/** Items in one spaced review. */
+const REVIEW_DUE = 10;
 
 export function App() {
   const [route, setRoute] = useState<Route>(readRoute);
@@ -48,6 +53,13 @@ export function App() {
       .catch(() => setError("The signs couldn't load. Check your connection, then reload the page."));
   }, []);
 
+  const learned = [...unlockedSigns(done), ...unlockedPhrases(done).map((p) => p.id)];
+  // Picked once when the review opens, so answering doesn't change the list.
+  const [review, setReview] = useState<string[] | null>(null);
+  useEffect(() => {
+    setReview(route.page === "review" ? dueItems(learned).slice(0, REVIEW_DUE) : null);
+  }, [route.page]);
+
   const lesson = route.page === "lesson" ? LESSONS.find((l) => l.id === route.id) : undefined;
   // Only lessons already reached can be opened from a link.
   const reachable = lesson && (done.includes(lesson.id) || currentLesson(done)?.id === lesson.id);
@@ -70,7 +82,7 @@ export function App() {
     go(`/songs/${song.id}`);
   };
 
-  const inLesson = (route.page === "lesson" && reachable) || !!song;
+  const inLesson = (route.page === "lesson" && reachable) || !!song || (route.page === "review" && !!review?.length);
   return (
     <div className="app" data-page={inLesson ? "lesson" : route.page === "lesson" ? "locked" : route.page}>
       {!inLesson && (<>
@@ -101,12 +113,17 @@ export function App() {
 
       {index && route.page === "home" && <Home done={done} index={index} />}
       {index && route.page === "path" && (
-        <Path done={done} index={index} onStart={(id) => go(`/lesson/${id}`)} />
+        <Path done={done} index={index} due={dueItems(learned).length} onStart={(id) => go(`/lesson/${id}`)} />
       )}
       {index && route.page === "lesson" && (reachable
         ? <Lesson key={lesson!.id} lesson={lesson!} index={index}
-          learned={[...unlockedSigns(done), ...unlockedPhrases(done).map((p) => p.id)]} onFinish={finish} onClose={() => go("/learn")} />
+          learned={learned} onFinish={finish} onClose={() => go("/learn")} />
         : <p className="page-message">Finish the lessons before this one first. <a href="#/learn">Back to lessons</a></p>)}
+      {index && route.page === "review" && review && (review.length > 0
+        ? <Lesson key="review" lesson={{ id: "review", title: "Review", signs: [] }} review={review} index={index}
+          learned={learned} onFinish={() => go("/learn")} onClose={() => go("/learn")} />
+        : <p className="page-message">Nothing to review right now. Signs come back here when you're about to forget
+          them. <a href="#/learn">Back to lessons</a></p>)}
       {index && route.page === "songs" && <Songs openId={route.id} done={done} index={index} />}
       {index && song && (
         <Lesson key={song.id} lesson={songLesson(song)} index={index}

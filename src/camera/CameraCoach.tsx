@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SignInfo, TrackedHand, Vec2 } from "../player/types";
 import { loadSign } from "../signs";
-import { CLOSE_ENOUGH, rank, reference, type Reference, type Score } from "./match";
+import { rank, reference, type Reference, type Score } from "./match";
 import { startTracker, type Tracker } from "./tracker";
 
 /** Bones to draw over the camera, so learners see their hand is followed. */
@@ -90,7 +90,7 @@ function CameraOn({ target, options, onResult, onClose }: {
       const ranked = rank(tried, refs.current);
       const score = ranked.find((s) => s.id === target.id)!;
       const best = ranked[0];
-      const right = best.id === target.id && score.cost < CLOSE_ENOUGH;
+      const right = best.id === target.id && score.cost < score.limit;
       setStatus({ kind: "result", score, best, right });
       report.current?.(right);
       showingUntil = now + 3200;
